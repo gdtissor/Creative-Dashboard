@@ -95,6 +95,7 @@ body:not(.led) .led{display:none!important}
 .brs{display:flex;flex-wrap:wrap;gap:8px}.brs label{display:flex;align-items:center;gap:6px;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:10px;text-transform:none;cursor:pointer}.brs input{width:auto;margin:0}
 .ths{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.ths img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.th{position:relative}.th .hapus{position:absolute;top:2px;right:2px;padding:0 7px;border-radius:99px}.zoom{cursor:zoom-in}
 .lb{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px}.lb img{max-width:100%;max-height:100%}
+.rvo label{display:flex;align-items:center;gap:10px;text-transform:none;margin:0;padding:8px 0;cursor:pointer}.rvo input{width:auto;margin:0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&display=swap" rel="stylesheet">
 </head>
@@ -191,28 +192,28 @@ function renderKPI(){
   const has=x=>x!==undefined&&x!==null&&x!=="",pct=(x,y)=>y?Math.round(x/y*100):null,sum=(a,f)=>a.reduce((t,r)=>t+(+r[f]||0),0);
   /* Ketepatan waktu & revisi dihitung per request, tidak dikali variasi/total output */
   const st=e=>{const a=e?rows.filter(r=>(r.ex||[]).includes(e)):rows,dn=a.filter(r=>r.doneAt),on=dn.filter(r=>r.doneAt<r.dl+D).length,
-    rv=a.filter(r=>has(r.revN)),rd=rv.filter(r=>+r.revN>0).length,
+    rv=a.filter(r=>r.revStar),r5=rv.filter(r=>+r.revStar===5).length,
     k=["c1","c2","c3","c4","c5"].map(f=>{const x=a.filter(r=>r[f]);return x.length?sum(x,f)/x.length*20:null}),
     full=a.filter(r=>CR.every(c=>r[c[0]]));
-    return {n:a.length,v:sum(a,"v"),o:sum(a,"out"),on,late:dn.length-on,op:pct(on,dn.length),tr:rv.length?sum(rv,"revN"):null,rd:rv.length?rd:null,rp:pct(rd,rv.length),
+    return {n:a.length,v:sum(a,"v"),o:sum(a,"out"),on,late:dn.length-on,op:pct(on,dn.length),r5,rl:rv.length-r5,rp:pct(r5,rv.length),
       rn:a.filter(r=>r.rating).length,k:k.map(x=>x===null?null:Math.round(x)),tot:full.length?Math.round(full.reduce((t,r)=>t+CR.reduce((u,c)=>u+r[c[0]],0),0)/full.length*4):null}};
   const d=x=>x===null?"–":x,p=x=>x===null?"–":x+"%",
     tag=(x,c)=>x===null?"–":`<span class="pc ${c}">${x}%</span>`,hi=x=>x>=90?"ok":x>=70?"mid":"bad",lo=x=>x<=25?"ok":x<=60?"mid":"bad";
-  const line=(name,s)=>`<tr><td>${esc(name)}</td><td class="g">${s.n}</td><td>${s.v}</td><td>${s.o}</td><td class="g">${s.on}</td><td>${s.late}</td><td>${tag(s.op,hi(s.op))}</td><td class="g">${d(s.tr)}</td><td>${d(s.rd)}</td><td>${tag(s.rp,lo(s.rp))}</td><td class="g">${s.rn}/${s.n}</td>${s.k.map(x=>`<td>${p(x)}</td>`).join("")}<td class="g">${tag(s.tot,hi(s.tot))}</td></tr>`;
+  const line=(name,s)=>`<tr><td>${esc(name)}</td><td class="g">${s.n}</td><td>${s.v}</td><td>${s.o}</td><td class="g">${s.on}</td><td>${s.late}</td><td>${tag(s.op,hi(s.op))}</td><td class="g">${s.r5}</td><td>${s.rl}</td><td>${tag(s.rp,hi(s.rp))}</td><td class="g">${s.rn}/${s.n}</td>${s.k.map(x=>`<td>${p(x)}</td>`).join("")}<td class="g">${tag(s.tot,hi(s.tot))}</td></tr>`;
   const th=(l,g)=>`<th${g?' class="g"':""}>${l}</th>`;
   $("#kpiview").innerHTML=`<div class="ctrl" style="margin-bottom:12px"><input type="month" id="mo" value="${mon}"><button id="e1">Export per request (CSV)</button><button id="e2">Export per executor (CSV)</button></div>
   <div class="kw"><table class="kt"><thead><tr><th></th><th class="g" colspan="3">Pekerjaan</th><th class="g" colspan="3">Ketepatan waktu</th><th class="g" colspan="3">Revisi</th><th class="g" colspan="7">Penilaian</th></tr>
-  <tr>${th("Executor")}${th("Request done",1)}${th("Variasi output")}${th("Total output")}${th("On time",1)}${th("Telat")}${th("% On time")}${th("Total revisi",1)}${th("Request direvisi")}${th("% Direvisi")}${th("Dinilai",1)}${["Kreati&shy;vitas","Brief","Konsis&shy;tensi","Efisiensi","Komu&shy;nikasi"].map(l=>th(l)).join("")}${th("Total rating",1)}</tr></thead>
+  <tr>${th("Executor")}${th("Request done",1)}${th("Variasi output")}${th("Total output")}${th("On time",1)}${th("Telat")}${th("% On time")}${th("Revisi (5★)",1)}${th("Revisi (&lt;5★)")}${th("Score revisi")}${th("Dinilai",1)}${["Kreati&shy;vitas","Brief","Konsis&shy;tensi","Efisiensi","Komu&shy;nikasi"].map(l=>th(l)).join("")}${th("Total rating",1)}</tr></thead>
   <tbody>${KE().map(e=>line(e,st(e))).join("")}${AL().map(e=>line(e+" (mantan)",st(e))).join("")}</tbody>${isLead?`<tfoot>${line("All (unique)",st())}</tfoot>`:""}</table></div>
   <ul class="kn"><li>${isLead?"Tampilan Lead: semua executor.":"Kamu hanya melihat KPI dirimu sendiri."} Bulan = bulan deadline, hanya request berstatus Done.</li>
   <li>Ketepatan waktu dan revisi dihitung <b>per request</b>: 1 request dengan 5 output tetap dihitung 1.</li>
   <li>On time = di-Done-kan paling lambat di hari deadline. % On time = On time ÷ (On time + Telat).</li>
-  <li>% Direvisi = request dengan minimal 1 revisi ÷ request yang angka revisinya sudah diisi.</li>
+  <li>Score revisi = request bintang 5 ÷ (bintang 5 + di bawah bintang 5). Bintang 5 = 0-2 revisi.</li>
   <li>Total rating = rata-rata 5 kriteria (masing-masing 20%).</li>
   <li>Satu request dengan beberapa executor dihitung penuh untuk tiap executor; baris All menghitungnya sekali.</li></ul>`;
   $("#mo").onchange=e=>{mon=e.target.value||mon;renderKPI()};
-  $("#e1").onclick=()=>exp("requests",["No","Brand","Divisi","Kategori","Project","Requested by","Executor","Deadline","Done at","On time","Variasi output","Total output","Rating","Jumlah revisi","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Rating note"],rows.map(r=>[r.no,brandsOf(r).join("; "),r.div||"",(r.cat||"")+(r.sub?" - "+r.sub:""),r.project,r.by,(r.ex||[]).join("; "),ld(r.dl),r.doneAt?ld(r.doneAt):"",r.doneAt?(r.doneAt<r.dl+D?"Yes":"No"):"",r.v,r.out,r.rating||"",r.revN??"",r.c1||"",r.c2||"",r.c3||"",r.c4||"",r.c5||"",r.ratingNote||""]));
-  $("#e2").onclick=()=>exp("executors",["Executor","Request done","Variasi output","Total output","On time","Telat","% On time","Total revisi","Request direvisi","% Direvisi","Dinilai","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Total rating"],KE().concat(AL()).map(e=>{const s=st(e);return [e,s.n,s.v,s.o,s.on,s.late,p(s.op),d(s.tr),d(s.rd),p(s.rp),s.rn,...s.k.map(p),p(s.tot)]}));
+  $("#e1").onclick=()=>exp("requests",["No","Brand","Divisi","Kategori","Project","Requested by","Executor","Deadline","Done at","On time","Variasi output","Total output","Rating","Revisi (bintang)","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Rating note"],rows.map(r=>[r.no,brandsOf(r).join("; "),r.div||"",(r.cat||"")+(r.sub?" - "+r.sub:""),r.project,r.by,(r.ex||[]).join("; "),ld(r.dl),r.doneAt?ld(r.doneAt):"",r.doneAt?(r.doneAt<r.dl+D?"Yes":"No"):"",r.v,r.out,r.rating||"",r.revStar||"",r.c1||"",r.c2||"",r.c3||"",r.c4||"",r.c5||"",r.ratingNote||""]));
+  $("#e2").onclick=()=>exp("executors",["Executor","Request done","Variasi output","Total output","On time","Telat","% On time","Revisi (5 bintang)","Revisi (<5 bintang)","Score revisi","Dinilai","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Total rating"],KE().concat(AL()).map(e=>{const s=st(e);return [e,s.n,s.v,s.o,s.on,s.late,p(s.op),s.r5,s.rl,p(s.rp),s.rn,...s.k.map(p),p(s.tot)]}));
 }
 let tot=[],fbm=false,showAll=false,am="",aq="",cl={};const lim=20,defCol=k=>k!=="over"&&+k>T+7*D,SP={"To do":"background:#e3e5e9;color:#3d4350","In progress":"background:#ffe9c7;color:#8a5200",Review:"background:#ece3ff;color:#5b2fb8",Done:"background:#d9f5e5;color:#0b7a47"},dAt=i=>i.doneAt||i.dl,isArch=i=>i.status==="Done"&&ym(dAt(i))<ym(T);
 function renderArc(){
@@ -283,14 +284,14 @@ function remind(){const ur=items.filter(i=>i.status==="Done"&&!i.rating),g={};ur
 function openReview(id){
   const i=items.find(x=>x.id===id);if(!i)return;
   $("#formp").innerHTML=`<button class="x" id="fx">Close</button><h2>Nilai hasil kerja tim</h2><div class="sub">#${esc(i.no)} ${esc(i.project)}<br>Executor: ${esc((i.ex||[]).join(", ")||"–")}</div>
-  <form id="f"><label>Jumlah revisi di request ini *</label><div class="sub" style="margin-bottom:4px">Hitung per request, bukan per output. Isi 0 kalau tidak ada revisi.</div><input type="number" name="rn" min="0" step="1" required value="${i.revN??""}">
+  <form id="f"><label>Jumlah revisi per project *</label><div class="rvo">${["0-2 (Bintang 5)","3-5 (Bintang 4)","6-8 (Bintang 2)","9-11 (Bintang 1)","12 ke atas (Bintang 1)"].map((b,k)=>`<label><input type="radio" name="rb" value="${k}" required ${k===i.revBand?"checked":""}> ${b}</label>`).join("")}</div>
   ${CR.map(([k,t,d])=>`<label>${t}</label><div class="sub" style="margin-bottom:4px">${d}</div><div class="lv">${LV.map((l,n)=>`<label class="rd"><input type="radio" name="${k}" value="${n+1}" ${(i[k]||0)===n+1?"checked":""} required>${l}</label>`).join("")}</div>`).join("")}
   <label>Masukan untuk tim (opsional)</label><textarea name="note">${esc(i.ratingNote||"")}</textarea>
   <p><button class="pri" type="submit">Kirim penilaian</button></p></form>`;
   closeAll();$("#formp").classList.add("open");$("#fx").onclick=closeAll;
-  $("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),rn=+d.rn,rb=rn<=2?0:rn<=5?1:rn<=8?2:rn<=11?3:4,rs=RSTAR[rb],cs=CR.map(c=>+d[c[0]]);
+  $("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),rb=+d.rb,rs=RSTAR[rb],cs=CR.map(c=>+d[c[0]]);
     const avg=Math.round(cs.reduce((a,b)=>a+b,0)/5*100)/100;
-    try{await col.doc(id).update({revN:rn,revBand:rb,revStar:rs,...Object.fromEntries(CR.map((c,n)=>[c[0],cs[n]])),rating:avg,ratingNote:d.note,ratedAt:Date.now()});note("");closeAll()}catch(err){note("Penilaian gagal disimpan: "+(err.message||err.code))}};
+    try{await col.doc(id).update({revBand:rb,revStar:rs,...Object.fromEntries(CR.map((c,n)=>[c[0],cs[n]])),rating:avg,ratingNote:d.note,ratedAt:Date.now()});note("");closeAll()}catch(err){note("Penilaian gagal disimpan: "+(err.message||err.code))}};
 }
 const payload=d=>({project:d.project.trim(),brand:pilihan()[0]||"",brands:pilihan(),briefImg:fotos("briefImg"),refImg:fotos("refImg"),div:d.div,cat:d.cat,sub:d.sub||"",by:d.by.trim(),dl:new Date(d.dl+"T00:00:00").getTime(),pillar:d.pillar||"",output:d.output,v:+d.v||1,out:+d.out||1,copy:d.copy,ref:d.ref,notes:d.notes,brief:!!(d.copy.trim()||d.ref.trim()||fotos("briefImg").length||fotos("refImg").length)});
 /* brand ganda + foto lampiran */
