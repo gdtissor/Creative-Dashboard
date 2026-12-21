@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Creative Team Dashboard</title>
+<meta name="claude:search" content="A shared request and deadline dashboard for a creative team. Other divisions submit requests with a brief; the team sees deadlines as a grouped list or a monthly calendar, filters by 7/14/30 days, month or date range, and tracks status, workload and KPI per executor. Similar to a lightweight project tracker or ticket board.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f1f2f4;--card:#fff;--tx:#17203a;--mut:#5f6b8a;--line:#dde8fb;--acc:#3d4350;--red:#ff3355;--amb:#ff9500;--grn:#12b76a}
+:root{color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 "Google Sans Flex","Google Sans",system-ui,-apple-system,"Segoe UI",sans-serif}select{font:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font-size:22px;margin:0}.sub{color:var(--mut);font-size:13px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,button,.btn,input,textarea{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit}
+button,.btn,select{cursor:pointer}
+.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:26px}.kpi span{color:var(--mut);font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 280px;gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.day{margin-bottom:16px}
+.dh{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font-weight:700}
+.dh small{color:var(--mut);font-weight:500}
+.dh.over{color:#4b5563}.dh.today{color:var(--amb)}
+.item{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--bc,var(--acc));border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;display:flex;gap:10px;justify-content:space-between;align-items:center}
+.item:hover{border-color:var(--acc)}
+.item.over{border-left-color:#4b5563;background:#e9ebee}.item.today{border-left-color:var(--amb)}
+.t{font-weight:600}.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;align-items:center;color:var(--mut);font-size:12px}
+.chip{padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;background:var(--line);color:var(--tx)}
+.nobrief{color:var(--amb);font-weight:600}.hasbrief{color:var(--grn)}
+.side .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.side h3{margin:0 0 10px;font-size:14px}
+.bar{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--acc)}
+.bar span:first-child{width:56px}
+.empty{color:var(--mut);padding:30px;text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:12px}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--card);border-left:1px solid var(--line);padding:calc(18px + env(safe-area-inset-top,0px)) 18px 28px;overflow:auto;transform:translateX(100%);transition:transform .2s;z-index:20;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
+.panel.open{transform:none}
+.panel h2{margin:0 0 4px;font-size:18px}
+.row{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
+.row b,label{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase}
+.copy{white-space:pre-wrap}
+.x{float:right}
+#gate{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}.gbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;max-width:380px;width:100%}.gbox input{width:100%;margin:8px 0}.gerr{color:var(--red);min-height:1.2em;margin:0 0 8px}
+.lv{display:flex;flex-wrap:wrap;gap:6px}form .rd{display:inline-flex;align-items:center;gap:4px;margin:0;text-transform:none;font-size:13px;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer}form .rd input{width:auto}
+.star{font-size:22px;padding:2px 8px;color:var(--mut)}.star.on{color:var(--amb)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-size:12px}
+form label{display:block;margin:12px 0 4px}
+form input,form select,form textarea{width:100%}
+textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#msg{display:none;background:var(--card);border:1px solid var(--amb);color:var(--amb);padding:10px 14px;border-radius:10px;margin-bottom:14px}
+[hidden]{display:none!important}
+h1{color:#3d4350}
+.kpi{border-top:3px solid var(--acc)}
+.item:hover{box-shadow:0 4px 14px rgba(61,67,80,.2)}
+.pri:hover{filter:brightness(1.08)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:-6px 0 14px}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.ch{text-align:center;font-size:11px;font-weight:700;color:var(--mut)}
+.cd{background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:96px;padding:4px;font-size:11px;min-width:0}.cd.o{opacity:.45}.cd.t{border-color:var(--acc);box-shadow:0 0 0 2px rgba(61,67,80,.25)}
+.pl{display:block;border-radius:5px;padding:2px 5px;margin-top:3px;cursor:pointer;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.cd{min-height:64px;padding:2px}.pl{padding:1px 3px;font-size:10px}}
+.board{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}.board button{padding:5px 12px;font-size:13px}.board .sub{font-size:12px}
+body:not(.ed) .ced{display:none!important}body.ed .req{display:none}
+.at{width:100%;border-collapse:collapse;font-size:13px}.at th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--line)}.at td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.at tr[data-id]{cursor:pointer}.at tr[data-id]:hover{background:var(--card)}#more{margin:10px 0}
+.item.cmp{display:flex;align-items:center;gap:8px;padding:7px 10px;margin:0;border-radius:0}.item.cmp:last-child{border-radius:0 0 8px 8px}.dh small{margin-left:8px}
+.kpi.clk{cursor:pointer}.kpi.clk:hover,.kpi.on{outline:2px solid var(--amb)}
+.item.cmp .rt{flex:1;min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item.cmp .rt small{font-weight:400;color:var(--mut)}.item.cmp .rt .warn{margin-left:8px;background:#fff0d6;color:#a35a00;font-weight:600;font-size:11px}
+.rm{display:flex;gap:6px;width:250px;flex:none}.kc{background:#e3e5e9;color:#3d4350}.dc{background:#eef0f4;color:#5f6b8a}
+.rr{display:flex;align-items:center;gap:8px;width:220px;flex:none;justify-content:flex-end}.ex{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+@media(max-width:760px){.item.cmp{flex-wrap:wrap}.item.cmp .rt{flex-basis:100%}.rm,.rr{width:auto}.rr{margin-left:auto}}
+body:not(.led) .led{display:none!important}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Creative Team Dashboard</h1><div class="sub" id="today"></div></div>
+  <div class="ctrl">
+    <div class="seg" id="vw"><button data-v="dl" class="on">Deadline</button><button data-v="arc">Archive</button><button data-v="kpi" class="ced">KPI</button></div>
+    <div class="seg" id="lv"><button data-l="list" class="on">List</button><button data-l="cal">Calendar</button></div>
+    <div class="seg" id="win"><button data-d="7">7 days</button><button data-d="14" class="on">14 days</button><button data-d="30">30 days</button><button data-d="m">Month</button><button data-d="r">Dates</button></div>
+    <select id="fb"></select><select id="fd"></select><select id="fc"></select><select id="fe"></select>
+    <label class="btn" style="text-transform:none;font-size:inherit;color:var(--tx)"><input type="checkbox" id="sd" style="width:auto"> Show done</label>
+    <button class="pri" id="nw">+ New request</button><button id="lg">Login tim creative</button><button id="pm" class="led">Kelola Tim</button>
+  </div>
+</header>
+<div id="gate" style="display:none"></div>
+<div id="rng" class="ctrl" style="display:none;margin:-6px 0 14px"><span id="rm">Bulan <input type="month" id="mi"></span><span id="rr">Dari <input type="date" id="r1"> sampai <input type="date" id="r2"></span></div>
+<div class="legend"><span><i class="sw" style="background:#1e88ff"></i>Leka</span><span><i class="sw" style="background:#ff7a1a"></i>Lekago</span><span><i class="sw" style="background:#8e44ff"></i>Veska</span><span><i class="sw" style="background:#ffc400"></i>Lekapaws</span></div>
+<div id="msg"></div>
+<div id="mine" style="display:none"></div>
+<div id="kpiview" style="display:none"></div>
+<div class="kpis" id="kpis"></div>
+<div id="arcview" style="display:none"></div>
+<div class="board" id="board"></div>
+<div class="grid" id="dlview">
+  <main><div id="cal" style="display:none"></div><div id="list"></div><div id="more"></div></main>
+  <aside class="side">
+    <div class="card"><h3>Workload (in window)</h3><div id="load"></div></div>
+    <div class="card"><h3>Menunggu rating</h3><div id="rate" class="sub"></div></div>
+    <div class="card"><h3>Needs attention <span id="nac" class="sub"></span></h3><div id="attn" class="sub" style="max-height:300px;overflow:auto"></div></div>
+  </aside>
+</div>
+</div>
+<div class="panel" id="drawer"></div>
+<div class="panel" id="formp"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,addDoc,updateDoc,deleteDoc,onSnapshot,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const FIREBASE_CONFIG={apiKey:"AIzaSyDZFxGrbEC5odngIM6xp3NlQ61dy1pHsAY",authDomain:"creative-worksheet.firebaseapp.com",projectId:"creative-worksheet",storageBucket:"creative-worksheet.firebasestorage.app",messagingSenderId:"503556433530",appId:"1:503556433530:web:c67a207d5c5ff2857ebdc3"};
+const claude={use:async n=>n==="downloads"?{save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}:null};
+
+const D=86400000,T=(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()})();
+const BRANDS=["LEKA","LEKAGO","VESKA","LEKAPAWS"],EXECS=["Alika","Vivi","Tio","Alfin","Jenni","Arif"],DIVS=["Brand & Marketing","Ads","E-Commerce","Product","Offline","Livestream","Affiliate","Management"],CATS=["BAU","NPL","Branding","Offline","Others"],SUBS=["Consignment","Pop-Up","Event"],PILLARS=["Educational","Entertainment","Promotional","Brand"],BC={LEKA:"#1e88ff",LEKAGO:"#ff7a1a",VESKA:"#8e44ff",LEKAPAWS:"#ffc400"},BT={LEKAPAWS:"#3a2e00"},STATUS=["To do","In progress","Review","Done"];
+const fmt=t=>new Date(t).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bc=b=>BC[b]||"var(--acc)",bchip=b=>`<span class="chip" style="background:${bc(b)};color:${BT[b]||"#fff"}">${esc(b||"–")}</span>`,kl=c=>({BAU:"BAU (Business As Usual)",NPL:"NPL (New Product Launch)"})[c]||c;
+let wm="d",lm="list",fs="",mon2="",r1="",r2="",cm="";
+function span(){if(wm==="m"){const[y,m]=mon2.split("-").map(Number);return[new Date(y,m-1,1).getTime(),new Date(y,m,0).getTime()]}
+  if(wm==="r"){const a=r1?new Date(r1+"T00:00:00").getTime():T,b=r2?new Date(r2+"T00:00:00").getTime():a+30*D;return[a,Math.max(a,b)]}
+  return[T,T+win*D]}
+let items=[],win=14,fb="",fc="",fd="",fe="",showDone=false,col=null;
+$("#today").textContent="Today is "+new Date(T).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+function note(t){const m=$("#msg");m.textContent=t;m.style.display=t?"block":"none"}
+function opts(){
+  {const ds=[...new Set([...DIVS,...items.map(i=>i.div)])].filter(Boolean);$("#fd").innerHTML='<option value="">All divisions</option>'+ds.map(c=>`<option ${c===fd?"selected":""}>${esc(c)}</option>`).join("")}
+  $("#fb").innerHTML='<option value="">All brands</option>'+BRANDS.map(c=>`<option ${c===fb?"selected":""}>${c}</option>`).join("");
+  const cs=[...new Set([...CATS,...items.map(i=>i.cat)])].filter(Boolean),es=[...new Set([...EXECS,...items.flatMap(i=>i.ex||[])])];
+  $("#fc").innerHTML='<option value="">All categories</option>'+cs.map(c=>`<option ${c===fc?"selected":""}>${esc(c)}</option>`).join("");
+  $("#fe").innerHTML='<option value="">All executors</option>'+es.map(c=>`<option ${c===fe?"selected":""}>${esc(c)}</option>`).join("");
+}
+function render(){renderBoard();$("#rng").style.display=view==="dl"&&wm!=="d"?"flex":"none";$("#rm").style.display=wm==="m"?"":"none";$("#rr").style.display=wm==="r"?"":"none";
+  $("#list").style.display=lm==="cal"?"none":"";$("#cal").style.display=lm==="cal"?"":"none";if(lm==="cal"&&view==="dl")renderCal();
+  if(view==="arc"){renderArc();return}
+  if(view==="kpi"){renderKPI();return}
+  const f=items.filter(i=>!isArch(i)&&(showDone||fs==="Done"||i.status!=="Done")&&(!fb||i.brand===fb)&&(!fc||i.cat===fc)&&(!fd||i.div===fd)&&(!fe||(i.ex||[]).includes(fe)));
+  const[lo0,hi]=span(),lo=fs==="Done"&&wm==="d"?0:lo0,winLabel=wm==="m"?"In "+mon2:wm==="r"?"In date range":"Next "+win+" days",over=wm==="d"?f.filter(i=>i.dl<T&&i.status!=="Done"):[],inWin=f.filter(i=>i.dl>=lo&&i.dl<=hi).sort((a,b)=>a.dl-b.dl);
+  const live=f.filter(i=>i.status!=="Done");
+  $("#kpis").innerHTML=[["Overdue",over.length,"#4b5563"],["Due today",live.filter(i=>i.dl===T).length,"var(--amb)"],
+    ["Next 7 days",live.filter(i=>i.dl>=T&&i.dl<=T+7*D).length,""],[winLabel,inWin.length,""],
+    ["Brief missing",inWin.filter(i=>!i.brief).length,"var(--amb)"]].map(k=>`<div class="kpi"><b style="color:${k[2]}">${k[1]}</b><span>${k[0]}</span></div>`).join("");
+  const g={};(tot=[...over.sort((a,b)=>a.dl-b.dl),...inWin].filter(i=>!fs||i.status===fs),$("#more").innerHTML=lm==="list"&&tot.length>lim?`<button id="sa">${showAll?"Ciutkan daftar":"Tampilkan semua ("+(tot.length-lim)+" lagi)"}</button>`:"",showAll?tot:tot.slice(0,lim)).forEach(i=>{const k=i.dl<T?"over":i.dl;(g[k]=g[k]||[]).push(i)});
+  let h="";
+  for(const k in g){const a=g[k],o=k==="over",td=+k===T,cp=cl[k]===undefined?defCol(k):cl[k];
+    h+=`<section class="day"><div class="dh ${o?"over":td?"today":""}" data-k="${k}" style="cursor:pointer">${cp?"▸":"▾"} ${o?"Overdue":td?"Today":+k===T+D?"Tomorrow":fmt(+k)}<small>${a.length} request${a.length>1?"s":""}</small></div>`+(cp?"":a.map(i=>`<div class="item cmp ${o?"over":td?"today":""}" data-id="${esc(i.id)}" style="--bc:${bc(i.brand)}"><span class="rt">${esc(i.project)}${o?`<small> · ${Math.round((T-i.dl)/D)}d late</small>`:""}${i.brief?"":`<span class="chip warn">Brief belum ada</span>`}</span><span class="rm"><span class="chip kc">${esc(i.cat||"–")}${i.sub?" · "+esc(i.sub):""}</span><span class="chip dc">${esc(i.div||"–")}</span></span><span class="rr"><span class="ex">${esc((i.ex||[]).join(", ")||"Unassigned")}</span><span class="chip" style="${SP[i.status]||""}">${esc(i.status)}</span></span></div>`).join(""))+"</section>"}
+  $("#list").innerHTML=h||'<div class="empty">'+(items.length?"Nothing due in this window 🎉":"No requests yet. Click “New request” to add the first one.")+"</div>";
+  const ex={};inWin.concat(over).forEach(i=>(i.ex||[]).forEach(e=>ex[e]=(ex[e]||0)+(i.out||1)));
+  const mx=Math.max(1,...Object.values(ex));
+  $("#load").innerHTML=Object.entries(ex).sort((a,b)=>b[1]-a[1]).map(([e,n])=>`<div class="bar"><span>${esc(e)}</span><i style="width:${n/mx*100}px"></i><span>${n}</span></div>`).join("")||'<span class="sub">No workload</span>';
+  const ur=items.filter(i=>i.status==="Done"&&!i.rating);renderMine(ur);
+  $("#rate").innerHTML=ur.length?ur.slice(0,6).map(i=>`<div class="item" style="margin:4px 0;padding:6px 8px" data-id="${esc(i.id)}">#${esc(i.no)} ${esc(i.project.slice(0,28))} <small>(${esc(i.by)})</small></div>`).join("")+(ur.length>6?`<div>+${ur.length-6} lagi</div>`:"")+`<button id="rm" class="ced" style="margin-top:8px">Salin pengingat</button>`:(items.some(i=>i.status==="Done")?"Semua request Done sudah dirating.":"Belum ada request yang berstatus Done, jadi belum ada yang perlu dinilai.");
+  const nb=over.concat(inWin).filter(i=>!i.brief||!(i.ex||[]).length);
+  $("#attn").innerHTML=nb.length?nb.map(i=>`<div class="item" data-id="${esc(i.id)}" style="--bc:${bc(i.brand)};display:block;margin:4px 0;padding:6px 8px"><div><b>#${esc(i.no)}</b> ${esc(i.project)}</div><div class="sub">${fmt(i.dl)}${i.brief?"":` · <span style="color:#a35a00;font-weight:600">Brief belum ada</span>`}${(i.ex||[]).length?"":` · <span style="color:#a35a00;font-weight:600">Belum ada executor</span>`}</div></div>`).join(""):"Semua request sudah punya brief dan executor.";$("#nac").textContent=nb.length?"("+nb.length+")":"";
+}
+const p2=n=>String(n).padStart(2,"0"),ld=t=>{const d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())},ym=t=>ld(t).slice(0,7);
+let view="dl",mon=ym(T);mon2=cm=mon;r1=ld(T);r2=ld(T+14*D);$("#mi").value=mon2;$("#r1").value=r1;$("#r2").value=r2;
+async function exp(name,head,body){const q=s=>{s=String(s??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  try{const d=await claude.use("downloads");if(!d)return note("Download tidak tersedia di sini.");
+  await d.save({filename:`kpi-${name}-${mon}.csv`,data:"\uFEFF"+[head,...body].map(r=>r.map(q).join(",")).join("\r\n")})}catch(e){note("Export gagal: "+(e.message||e.code))}}
+function renderKPI(){
+  const rows=items.filter(i=>i.status==="Done"&&ym(i.dl)===mon&&(!fb||i.brand===fb)&&(isLead||(i.ex||[]).includes(me)));
+  const st=e=>{const a=e?rows.filter(r=>(r.ex||[]).includes(e)):rows,rt=a.filter(r=>r.rating),ot=a.filter(r=>r.doneAt);
+    return {n:a.length,v:a.reduce((s,r)=>s+(+r.v||0),0),o:a.reduce((s,r)=>s+(+r.out||0),0),ot:ot.length?Math.round(ot.filter(r=>r.doneAt<r.dl+D).length/ot.length*100)+"%":"–",rn:rt.length,av:rt.length?(rt.reduce((s,r)=>s+r.rating,0)/rt.length).toFixed(2):"–",k:["revStar","c1","c2","c3","c4","c5"].map(f=>{const x=a.filter(r=>r[f]);return x.length?(x.reduce((s,r)=>s+r[f],0)/x.length).toFixed(1):"–"})}};
+  const line=(name,s)=>`<tr><td>${esc(name)}</td><td>${s.n}</td><td>${s.v}</td><td>${s.o}</td><td>${s.ot}</td><td>${s.av}</td>${s.k.map(x=>`<td>${x}</td>`).join("")}<td>${s.rn}/${s.n}</td></tr>`;
+  $("#kpiview").innerHTML=`<div class="ctrl" style="margin-bottom:12px"><input type="month" id="mo" value="${mon}"><button id="e1">Export per request (CSV)</button><button id="e2">Export per executor (CSV)</button></div>
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto"><table><thead><tr><th>Executor</th><th>Done requests</th><th>Variasi output</th><th>Total output</th><th>On time</th><th>Avg rating</th><th>Revisi</th><th>Kreativitas</th><th>Brief</th><th>Konsistensi</th><th>Efisiensi</th><th>Komunikasi</th><th>Rated</th></tr></thead><tbody>${KE().map(e=>line(e,st(e))).join("")}${AL().map(e=>line(e+" (mantan)",st(e))).join("")}${isLead?line("All (unique)",st()):""}</tbody></table>
+  <p class="sub">${isLead?"Tampilan Lead: semua executor.":"Kamu hanya melihat KPI dirimu sendiri."} Bulan = bulan deadline, hanya request berstatus Done. Kalau satu request dikerjakan beberapa executor, tiap executor dihitung penuh; baris All menghitungnya sekali. On time = di-Done-kan paling lambat di hari deadline.</p></div>`;
+  $("#mo").onchange=e=>{mon=e.target.value||mon;renderKPI()};
+  $("#e1").onclick=()=>exp("requests",["No","Brand","Divisi","Kategori","Project","Requested by","Executor","Deadline","Done at","On time","Variasi output","Total output","Rating","Revisi (bintang)","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Rating note"],rows.map(r=>[r.no,r.brand,r.div||"",(r.cat||"")+(r.sub?" - "+r.sub:""),r.project,r.by,(r.ex||[]).join("; "),ld(r.dl),r.doneAt?ld(r.doneAt):"",r.doneAt?(r.doneAt<r.dl+D?"Yes":"No"):"",r.v,r.out,r.rating||"",r.revStar||"",r.c1||"",r.c2||"",r.c3||"",r.c4||"",r.c5||"",r.ratingNote||""]));
+  $("#e2").onclick=()=>exp("executors",["Executor","Done requests","Variasi output","Total output","On time","Avg rating","Revisi","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Rated"],KE().concat(AL()).map(e=>{const s=st(e);return [e,s.n,s.v,s.o,s.ot,s.av,...s.k,s.rn]}));
+}
+let tot=[],fbm=false,showAll=false,am="",aq="",cl={};const lim=20,defCol=k=>k!=="over"&&+k>T+7*D,SP={"To do":"background:#e3e5e9;color:#3d4350","In progress":"background:#ffe9c7;color:#8a5200",Review:"background:#ece3ff;color:#5b2fb8",Done:"background:#d9f5e5;color:#0b7a47"},dAt=i=>i.doneAt||i.dl,isArch=i=>i.status==="Done"&&ym(dAt(i))<ym(T);
+function renderArc(){
+  const A=items.filter(isArch),mons=[...new Set(A.map(i=>ym(dAt(i))))].sort().reverse(),ML=m=>{const[y,n]=m.split("-");return new Date(y,n-1,1).toLocaleDateString("id-ID",{month:"long",year:"numeric"})};
+  if(!mons.includes(am))am=mons[0]||"";
+  $("#arcview").innerHTML=!mons.length?'<div class="empty">Belum ada arsip. Request berstatus Done otomatis pindah ke sini di awal bulan berikutnya.</div>':`<div class="ctrl" style="margin-bottom:10px"><select id="am">${mons.map(m=>`<option value="${m}" ${m===am?"selected":""}>${ML(m)} (${A.filter(i=>ym(dAt(i))===m).length})</option>`).join("")}</select><input id="aq" placeholder="Cari project, nama, brand…" value="${esc(aq)}"><span class="sub" id="ac"></span></div><div id="atb" style="overflow-x:auto"></div>`;
+  if(mons.length)arcTable()}
+function arcTable(){
+  const q=aq.toLowerCase(),a=items.filter(i=>isArch(i)&&ym(dAt(i))===am&&(!q||[i.no,i.project,i.by,i.brand,i.div,i.cat,(i.ex||[]).join(" ")].join(" ").toLowerCase().includes(q))).sort((x,y)=>dAt(y)-dAt(x));
+  const lk=i=>{const ok=/^https:\/\//.test(i.outLink||"");return !i.outLink?"–":(isEd||i.rating)?(ok?`<a href="${esc(i.outLink)}" target="_blank" rel="noopener">Buka ↗</a>`:esc(i.outLink)):"🔒"};
+  $("#ac").textContent=a.length+" request selesai";
+  $("#atb").innerHTML='<table class="at"><tr><th>No</th><th>Project</th><th>Brand</th><th>Divisi</th><th>Kategori</th><th>Executor</th><th>Selesai</th><th>Rating</th><th>Output</th></tr>'+a.map(i=>`<tr data-id="${esc(i.id)}"><td>${esc(i.no)}</td><td><b>${esc(i.project)}</b></td><td>${bchip(i.brand)}</td><td>${esc(i.div||"–")}</td><td>${esc(i.cat||"–")}${i.sub?" · "+esc(i.sub):""}</td><td>${esc((i.ex||[]).join(", ")||"–")}</td><td>${fmt(dAt(i))}</td><td>${i.rating?"✓":"Belum"}</td><td>${lk(i)}</td></tr>`).join("")+"</table>"}
+function renderBoard(){const el=$("#board");if(view!=="dl"){el.style.display="none";return}el.style.display="";
+  const f=items.filter(i=>!isArch(i)&&(!fb||i.brand===fb)&&(!fc||i.cat===fc)&&(!fd||i.div===fd)&&(!fe||(i.ex||[]).includes(fe)));
+  el.innerHTML='<span class="sub">Status:</span><div class="seg" id="sf">'+["To do","In progress","Review","Done"].map(st=>`<button data-s="${st}" class="${fs===st?"on":""}">${st} (${f.filter(i=>i.status===st).length})</button>`).join("")+"</div>"+(fs?'<button id="sx">Reset</button>':"")}
+function renderCal(){
+  const[y,m]=cm.split("-").map(Number),first=new Date(y,m-1,1),off=(first.getDay()+6)%7,dim=new Date(y,m,0).getDate(),n=Math.ceil((off+dim)/7)*7;
+  const f=items.filter(i=>(showDone||fs==="Done"||i.status!=="Done")&&(!fb||i.brand===fb)&&(!fc||i.cat===fc)&&(!fs||i.status===fs)&&(!fd||i.div===fd)&&(!fe||(i.ex||[]).includes(fe))),by={};
+  f.forEach(i=>(by[i.dl]=by[i.dl]||[]).push(i));
+  let h=`<div class="ctrl" style="margin-bottom:10px"><button id="cpv">‹</button><b style="min-width:150px;text-align:center">${first.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</b><button id="cnx">›</button><button id="ctd">Today</button></div><div class="cg">`+["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="ch">${d}</div>`).join("");
+  for(let k=0;k<n;k++){const dd=new Date(y,m-1,1-off+k),t=dd.getTime();
+    h+=`<div class="cd${dd.getMonth()===m-1?"":" o"}${t===T?" t":""}"><b>${dd.getDate()}</b>`+(by[t]||[]).map(i=>`<span class="pl" data-id="${esc(i.id)}" title="${esc(i.project)} · ${esc(i.status)}" style="background:${bc(i.brand)};color:${BT[i.brand]||"#fff"}${i.status==="Done"?";opacity:.5;text-decoration:line-through":""}${t<T&&i.status!=="Done"?";box-shadow:0 0 0 2px #4b5563":""}">${esc(i.project)}</span>`).join("")+"</div>"}
+  $("#cal").innerHTML=h+"</div>"}
+function setView(v){if(v==="kpi"&&!isEd)return;view=v;const k=v==="kpi",ar=v==="arc";$("#arcview").style.display=ar?"block":"none";[...$("#vw").children].forEach(x=>x.classList.toggle("on",x.dataset.v===v));
+  $("#kpiview").style.display=k?"block":"none";$("#kpis").style.display=$("#dlview").style.display=k||ar?"none":"";
+  ["#win","#lv","#fc","#fd","#fe"].forEach(s=>$(s).style.display=k||ar?"none":"");$("#sd").closest("label").style.display=k||ar?"none":"";render()}
+function closeAll(){document.querySelectorAll(".panel").forEach(p=>p.classList.remove("open"))}
+let isEd=false,me="",meId="",isLead=false;
+function olRow(i){const ok=/^https:\/\//.test(i.outLink||""),rated=!!i.rating,lk=`<a href="${esc(i.outLink)}" target="_blank" rel="noopener">Buka output ↗</a>`;
+  let body;
+  if(isEd)body=`<input id="ol" placeholder="https://… (Drive, Figma, dll)" value="${esc(i.outLink||"")}">`+(ok?`<div style="margin-top:4px">${lk}</div>`:"")+`<div class="sub" style="margin-top:4px">${rated?"Requester sudah menilai, link terbuka untuk dia.":"Requester baru bisa membuka link ini setelah menilai."}</div>`;
+  else body=!i.outLink?`<span class="sub">Belum ada link output.</span>`:rated?(ok?lk:esc(i.outLink)):`<span class="sub">🔒 Link output terbuka setelah kamu menilai hasil kerja tim.</span>`;
+  return `<div class="row" id="olr" style="background:#eceef1;border-radius:8px;padding:9px 8px;margin:6px 0${i.status==="Done"?"":";display:none"}"><b>Link output</b><div>${body}</div></div>`}
+function openItem(id){
+  const i=items.find(x=>x.id===id);if(!i)return;
+  const r=(a,b,c)=>b?`<div class="row"><b>${a}</b><div class="${c||""}">${esc(b)}</div></div>`:"";
+  $("#drawer").innerHTML=`<button class="x" id="cl">Close</button><h2>${esc(i.project)}</h2><div class="sub">Request #${esc(i.no)} · by ${esc(i.by)}</div>
+  <div class="row req"><b>Status</b><div>${esc(i.status)} · ${esc((i.ex||[]).join(", ")||"Unassigned")}</div></div>
+  <div class="row ced"><b>Status</b><select id="st">${STATUS.map(s=>`<option ${s===i.status?"selected":""}>${s}</option>`).join("")}</select></div>
+  <div class="row ced"><b>Executor</b><div>${EXECS.map(e=>`<label style="text-transform:none;font-size:13px;margin-right:10px;color:var(--tx);display:inline-block"><input type="checkbox" class="ee" value="${e}" ${(i.ex||[]).includes(e)?"checked":""} style="width:auto"> ${e}</label>`).join("")}</div></div>
+  <div class="row"><b>Deadline</b><div>${fmt(i.dl)}</div></div>`+
+  r("Brand",i.brand)+r("Divisi",i.div)+r("Kategori",kl(i.cat)+(i.sub?" · "+i.sub:""))+r("Outputs",(i.out||1)+" total · "+(i.v||1)+" variation")+r("Content pillar",i.pillar)+r("Format",i.output)+r("Brief",i.copy,"copy")+r("Reference",i.ref,"copy")+r("Notes",i.notes,"copy")+olRow(i)+
+  (i.status==="Done"?`<div class="row"><b>Penilaian</b><div>${i.rating?`★ ${i.rating} / 5`:"Belum dinilai"} <button class="pri" id="rv">${i.rating?"Ubah penilaian":"Nilai sekarang"}</button></div></div>`:"")+`<p class="ced"><button class="pri" id="sv">Save changes</button> <button id="ed">Edit request</button> <button id="dl">Delete</button></p>`;
+  closeAll();$("#drawer").classList.add("open");$("#cl").onclick=closeAll;
+  $("#st").onchange=()=>{$("#olr").style.display=$("#st").value==="Done"?"":"none"};
+  const rb=$("#rv");if(rb)rb.onclick=()=>openReview(id);
+  let rv=i.rating||0;document.querySelectorAll(".star").forEach(b=>b.onclick=()=>{rv=+b.dataset.n;document.querySelectorAll(".star").forEach(x=>x.classList.toggle("on",+x.dataset.n<=rv))});
+  const rt=$("#rt");if(rt)rt.onclick=async()=>{if(!rv)return note("Pilih bintang dulu.");try{await col.doc(id).update({rating:rv,ratingNote:$("#rn").value,ratedAt:Date.now()});note("");closeAll()}catch(e){note("Rating gagal disimpan: "+(e.message||e.code))}};
+  $("#sv").onclick=async()=>{try{await col.doc(id).update({status:$("#st").value,doneAt:$("#st").value==="Done"?(i.doneAt||Date.now()):null,ex:[...document.querySelectorAll(".ee:checked")].map(x=>x.value),outLink:$("#ol")?$("#ol").value.trim():(i.outLink||"")});closeAll()}catch(e){note("Could not save: "+(e.message||e.code))}};
+  $("#ed").onclick=()=>openEdit(id);
+  $("#dl").onclick=async()=>{if($("#dl").dataset.s!=="1"){$("#dl").dataset.s="1";$("#dl").textContent="Click again to delete";return}
+    try{await col.doc(id).delete();closeAll()}catch(e){note("Could not delete: "+(e.message||e.code))}};
+}
+const BANDS=["0-2 revisi (bintang 5)","3-5 revisi (bintang 4)","6-8 revisi (bintang 2)","9-11 revisi (bintang 1)","12+ revisi (bintang 1)"],RSTAR=[5,4,2,1,1],LV=["Buruk","Kurang Baik","Cukup","Baik","Sangat Baik"];
+const CR=[["c1","Kreativitas & Orisinalitas","Unik, inovatif, menarik, sesuai kebutuhan requester; output rapi dan teliti."],["c2","Kesesuaian dengan Brief","Hasil memenuhi spesifikasi dan tujuan creative brief."],["c3","Konsistensi Kualitas Output","Konsisten dengan identitas dan pesan brand: desain, visual, tata letak."],["c4","Efisiensi Proses","Alur kerja efektif, revisi cepat dan tepat, tepat waktu."],["c5","Komunikasi & Koordinasi","Komunikasi dan koordinasi dengan pemangku kepentingan lain."]];
+let myName="",lastUr=[];try{myName=localStorage.getItem("myName")||""}catch(e){}
+function renderMine(ur){lastUr=ur;const b=$("#mine"),n=myName.trim().toLowerCase(),mine=n?ur.filter(i=>(i.by||"").trim().toLowerCase()===n):[];
+  const sig=n+"|"+(n?mine.map(i=>i.id).join(","):ur.length);if(b.dataset.sig===sig)return;b.dataset.sig=sig;
+  b.style.cssText="background:var(--card);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;margin-bottom:14px";
+  if(n?!mine.length:!ur.length){b.style.display="none";return}
+  if(!n){b.innerHTML=`Requester? Isi namamu supaya dashboard mengingatkan penilaian yang belum kamu isi: <input id="mn" placeholder="Nama sesuai di request" style="width:200px"> <button id="mb">Simpan</button>`;return}
+  b.innerHTML=`<b>Halo ${esc(myName)}, ada ${mine.length} request selesai yang menunggu penilaianmu:</b>`+mine.map(i=>`<div class="item" style="margin:6px 0" data-id="${esc(i.id)}"><span>#${esc(i.no)} ${esc(i.project)}</span><span class="nobrief">Nilai sekarang</span></div>`).join("")+`<button id="mx">Bukan kamu? Ganti nama</button>`}
+function remind(){const ur=items.filter(i=>i.status==="Done"&&!i.rating),g={};ur.forEach(i=>(g[i.by]=g[i.by]||[]).push(i));
+  const txt=Object.entries(g).map(([n,a])=>`Halo ${n}, mohon nilai hasil kerja tim kreatif untuk:\n`+a.map(i=>`- #${i.no} ${i.project}`).join("\n")+`\nIsi di dashboard (±1 menit): ${location.href.split("#")[0]}\nBuka, isi namamu, lalu request-mu langsung muncul.`).join("\n\n---\n\n");
+  $("#formp").innerHTML=`<button class="x" id="fx">Close</button><h2>Pengingat per requester</h2><div class="sub">Salin lalu kirim lewat WhatsApp atau Slack ke tiap requester.</div><textarea id="rt2" readonly style="min-height:300px;margin-top:10px">${esc(txt)}</textarea><p><button class="pri" id="cp">Salin semua</button></p>`;
+  closeAll();$("#formp").classList.add("open");$("#fx").onclick=closeAll;
+  $("#cp").onclick=async()=>{const t=$("#rt2");try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand("copy")}$("#cp").textContent="Tersalin ✓"}}
+function openReview(id){
+  const i=items.find(x=>x.id===id);if(!i)return;
+  $("#formp").innerHTML=`<button class="x" id="fx">Close</button><h2>Nilai hasil kerja tim</h2><div class="sub">#${esc(i.no)} ${esc(i.project)}<br>Executor: ${esc((i.ex||[]).join(", ")||"–")}</div>
+  <form id="f"><label>Jumlah revisi di project ini *</label><select name="rb">${BANDS.map((b,k)=>`<option value="${k}" ${k===(i.revBand??0)?"selected":""}>${b}</option>`).join("")}</select>
+  ${CR.map(([k,t,d])=>`<label>${t}</label><div class="sub" style="margin-bottom:4px">${d}</div><div class="lv">${LV.map((l,n)=>`<label class="rd"><input type="radio" name="${k}" value="${n+1}" ${(i[k]||0)===n+1?"checked":""} required>${l}</label>`).join("")}</div>`).join("")}
+  <label>Masukan untuk tim (opsional)</label><textarea name="note">${esc(i.ratingNote||"")}</textarea>
+  <p><button class="pri" type="submit">Kirim penilaian</button></p></form>`;
+  closeAll();$("#formp").classList.add("open");$("#fx").onclick=closeAll;
+  $("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),rb=+d.rb,rs=RSTAR[rb],cs=CR.map(c=>+d[c[0]]);
+    const avg=Math.round((rs+cs.reduce((a,b)=>a+b,0))/6*100)/100;
+    try{await col.doc(id).update({revBand:rb,revStar:rs,...Object.fromEntries(CR.map((c,n)=>[c[0],cs[n]])),rating:avg,ratingNote:d.note,ratedAt:Date.now()});note("");closeAll()}catch(err){note("Penilaian gagal disimpan: "+(err.message||err.code))}};
+}
+const payload=d=>({project:d.project.trim(),brand:d.brand,div:d.div,cat:d.cat,sub:d.sub||"",by:d.by.trim(),dl:new Date(d.dl+"T00:00:00").getTime(),pillar:d.pillar||"",output:d.output,v:+d.v||1,out:+d.out||1,copy:d.copy,ref:d.ref,notes:d.notes,brief:!!(d.copy.trim()||d.ref.trim())});
+function formHTML(i,isNew,btn){
+  const v=k=>esc(i[k]??""),ph='<option value="">Pilih…</option>';
+  const sel=(arr,cur,lbl)=>arr.map(c=>`<option value="${esc(c)}" ${c===cur?"selected":""}>${esc(lbl?lbl(c):c)}</option>`).join("");
+  return `<form id="f"><label>Project title *</label><input name="project" required value="${v("project")}">
+  <label>Brand *</label><select name="brand" required>${isNew?ph:""}${sel(BRANDS,i.brand)}</select>
+  <div class="two"><div><label>Divisi *</label><select name="div" required>${ph}${sel([...new Set([...DIVS,i.div])].filter(Boolean),i.div)}</select></div>
+  <div><label>Kategori *</label><select name="cat" required>${ph}${sel([...new Set([...CATS,i.cat])].filter(Boolean),i.cat,kl)}</select></div></div>
+  <div id="subw"><label>Jenis Offline *</label><select name="sub">${ph}${sel(SUBS,i.sub)}</select></div>
+  <div id="pilw"><label>Content pillar</label><select name="pillar"><option value="">–</option>${sel(PILLARS,i.pillar)}</select></div>
+  <div class="two"><div><label>Deadline *</label><input type="date" name="dl" required ${isNew?`min="${ld(T)}"`:`value="${ld(i.dl)}"`}></div><div><label>Requested by *</label><input name="by" required value="${v("by")}"></div></div>
+  <label>Output format</label><input name="output" value="${v("output")}" placeholder="e.g. Instagram Feed 1350 x 1080 · Carousel">
+  <div class="two"><div><label>Variasi</label><input type="number" name="v" min="1" value="${i.v||1}"></div><div><label>Total output</label><input type="number" name="out" min="1" value="${i.out||1}"></div></div>
+  <label>Brief</label><textarea name="copy" placeholder="Tujuan, target audience, pesan utama, copy per slide, dll.">${v("copy")}</textarea>
+  <label>Reference (links)</label><input name="ref" value="${v("ref")}"><label>Notes</label><input name="notes" value="${v("notes")}">
+  <p><button class="pri" type="submit">${btn}</button></p></form>`}
+function dyn(){const c=$("#f [name=cat]").value,so=c==="Offline",pb=c==="BAU";
+  $("#subw").hidden=!so;$("#f [name=sub]").disabled=!so;$("#f [name=sub]").required=so;
+  $("#pilw").hidden=!pb;$("#f [name=pillar]").disabled=!pb}
+function openEdit(id){
+  const i=items.find(x=>x.id===id);if(!i)return;
+  $("#formp").innerHTML=`<button class="x" id="fx">Close</button><h2>Edit request #${esc(i.no)}</h2><div class="sub">Ubah brief, deadline, atau detail lainnya.</div>`+formHTML(i,false,"Simpan perubahan");
+  closeAll();$("#formp").classList.add("open");$("#fx").onclick=closeAll;
+  $("#f [name=cat]").onchange=dyn;dyn();
+  $("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+    try{await col.doc(id).update(payload(d));note("");closeAll()}catch(err){note("Could not save: "+(err.message||err.code))}};
+}
+function openForm(){
+  $("#formp").innerHTML=`<button class="x" id="fx">Close</button><h2>New request</h2><div class="sub">Isi brief selengkap mungkin supaya tim kreatif bisa langsung mulai.</div>`+formHTML({},true,"Submit request");
+  closeAll();$("#formp").classList.add("open");$("#fx").onclick=closeAll;
+  $("#f [name=cat]").onchange=dyn;dyn();
+  $("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+    const yr=Math.max(new Date().getFullYear(),2027),no=yr+"-"+String(items.reduce((m,i)=>{const n=String(i.no||"");return n.startsWith(yr+"-")?Math.max(m,+n.slice(5)||0):m},0)+1).padStart(2,"0");
+    try{await col.add({no,...payload(d),ex:[],status:"To do",created:Date.now()});closeAll()}catch(err){note("Could not submit: "+(err.message||err.code))}};
+}
+$("#board").onclick=e=>{const b=e.target.closest("[data-s]");if(b){fs=fs===b.dataset.s?"":b.dataset.s;render();return}if(e.target.id==="sx"){fs="";render()}};
+$("#list").addEventListener("click",e=>{const h=e.target.closest(".dh[data-k]");if(h){const k=h.dataset.k;cl[k]=!(cl[k]===undefined?defCol(k):cl[k]);render()}});
+$("#attn").onclick=e=>{const el=e.target.closest(".item");if(el)openItem(el.dataset.id)};
+$("#arcview").onchange=e=>{if(e.target.id==="am"){am=e.target.value;arcTable()}};
+$("#arcview").oninput=e=>{if(e.target.id==="aq"){aq=e.target.value;arcTable()}};
+$("#arcview").onclick=e=>{const r=e.target.closest("tr[data-id]");if(r&&!e.target.closest("a"))openItem(r.dataset.id)};
+$("#more").onclick=e=>{if(e.target.id==="sa"){showAll=!showAll;render()}};
+$("#cal").onclick=e=>{const p=e.target.closest("[data-id]");if(p)return openItem(p.dataset.id);const id=e.target.id;let[y,m]=cm.split("-").map(Number);
+  if(id==="cpv")m--;else if(id==="cnx")m++;else if(id==="ctd"){y=T&&new Date(T).getFullYear();m=new Date(T).getMonth()+1}else return;
+  cm=y+"-"+p2(new Date(y,m-1,1).getMonth()+1);cm=ld(new Date(y,m-1,1).getTime()).slice(0,7);renderCal()};
+$("#lv").onclick=e=>{const b=e.target.closest("button");if(!b)return;lm=b.dataset.l;[...$("#lv").children].forEach(x=>x.classList.toggle("on",x===b));render()};
+$("#rng").onchange=e=>{const t=e.target;if(t.id==="mi"){mon2=t.value||mon2;cm=mon2}else if(t.id==="r1")r1=t.value;else if(t.id==="r2")r2=t.value;render()};
+$("#list").onclick=e=>{const el=e.target.closest(".item");if(el)openItem(el.dataset.id)};
+$("#win").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset.d;wm=d==="m"?"m":d==="r"?"r":"d";if(wm==="d")win=+d;[...$("#win").children].forEach(x=>x.classList.toggle("on",x===b));render()};
+$("#fb").onchange=e=>{fb=e.target.value;render()};$("#fc").onchange=e=>{fc=e.target.value;render()};$("#fd").onchange=e=>{fd=e.target.value;render()};$("#fe").onchange=e=>{fe=e.target.value;render()};
+$("#sd").onchange=e=>{showDone=e.target.checked;render()};
+$("#vw").onclick=e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)};
+$("#rate").onclick=e=>{if(e.target.id==="rm")return remind();const el=e.target.closest(".item");if(el)openItem(el.dataset.id)};
+$("#mine").onclick=e=>{const t=e.target;
+  if(t.id==="mb"){const v=$("#mn").value.trim();if(!v)return;myName=v;try{localStorage.setItem("myName",v)}catch(x){}$("#mine").dataset.sig="";renderMine(lastUr);return}
+  if(t.id==="mx"){myName="";try{localStorage.removeItem("myName")}catch(x){}$("#mine").dataset.sig="";renderMine(lastUr);return}
+  const el=t.closest("[data-id]");if(el)openReview(el.dataset.id)};
+$("#nw").onclick=()=>col?openForm():note("Data belum siap, tunggu sebentar.");
+opts();render();
+const gate=h=>{const g=$("#gate");g.style.display="flex";g.innerHTML=h};
+const WS="main",db=getFirestore(initializeApp(FIREBASE_CONFIG)),cref=collection(db,"teams",WS,"requests"),pref=doc(db,"teams",WS,"meta","creative");
+col={add:d=>addDoc(cref,d),doc:id=>{const r=doc(db,"teams",WS,"requests",id);return{update:d=>updateDoc(r,d),delete:()=>deleteDoc(r)}}};
+onSnapshot(cref,q=>{items=q.docs.map(d=>({id:d.id,status:"To do",...d.data()}));opts();render()},e=>note("Gagal memuat data: "+(e.message||e.code)));
+const DEF=[["vivi","Vivi","Graphic Designer",0],["tio","Tio","Graphic Designer",0],["alfin","Alfin","Graphic Designer",0],["jenni","Jenni","Graphic Designer",0],["arif","Arif","Videographer & Photographer",0],["alika","Alika","Creative Lead",1]].map(([id,name,role,l])=>({id,name,role,lead:!!l}));
+let team=DEF,restored=false;const tref=doc(db,"teams",WS,"meta","team");
+const KE=()=>isLead?EXECS:EXECS.filter(e=>e===me),AL=()=>isLead?[...new Set(items.flatMap(i=>i.ex||[]))].filter(n=>!EXECS.includes(n)):[];
+const pget=async id=>{const s=await getDoc(doc(db,"teams",WS,"pins",id));return s.exists()?s.data().h:null};
+const pset=(id,h)=>setDoc(doc(db,"teams",WS,"pins",id),{h,at:Date.now()}),pdel=id=>deleteDoc(doc(db,"teams",WS,"pins",id));
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("creative-dash:"+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,40)}
+function setEd(m){meId=m?m.id:"";me=m?m.name:"";isEd=!!m;isLead=!!(m&&m.lead);document.body.classList.toggle("ed",isEd);document.body.classList.toggle("led",isLead);$("#lg").textContent=isEd?"Keluar ("+me+")":"Login tim creative";if(!isEd&&view==="kpi")setView("dl");closeAll();render()}
+function syncTeam(){EXECS.splice(0,EXECS.length,...team.map(m=>m.name));
+  if(meId){const m=team.find(x=>x.id===meId);if(!m){setEd(null)}else{me=m.name;isLead=!!m.lead;document.body.classList.toggle("led",isLead);$("#lg").textContent="Keluar ("+me+")"}}
+  opts();render()}
+const saveTeam=async m=>{team=m;syncTeam();await setDoc(tref,{members:m})};
+function ok(m,h){try{localStorage.setItem("creativeKey",JSON.stringify({id:m.id,h}))}catch(e){}$("#gate").style.display="none";setEd(m)}
+function askLogin(msg,sel){gate(`<form class="gbox" id="gf"><h2>Login tim creative</h2><p>Pilih namamu lalu masukkan PIN pribadi. Requester tidak perlu login.</p><select id="gn">${team.map(m=>`<option value="${esc(m.id)}" ${m.id===sel?"selected":""}>${esc(m.name)} · ${esc(m.role)}</option>`).join("")}</select><input id="gp" type="password" minlength="6" required placeholder="PIN (min. 6 karakter)"><p class="gerr">${esc(msg||"")}</p><button class="pri" type="submit">Masuk</button> <button type="button" id="gx">Batal</button></form>`);
+  $("#gp").focus();$("#gx").onclick=()=>$("#gate").style.display="none";
+  $("#gf").onsubmit=async e=>{e.preventDefault();const m=team.find(x=>x.id===$("#gn").value),h=await sha(m.id+":"+$("#gp").value.trim());
+    try{const st=await pget(m.id);
+      if(st===null){gate(`<div class="gbox"><h2>Buat PIN untuk ${esc(m.name)}</h2><p>${esc(m.name)} belum punya PIN. Buat PIN ini hanya kalau kamu memang ${esc(m.name)}.</p><button class="pri" id="gc">Buat PIN ini</button> <button id="gb">Kembali</button></div>`);
+        $("#gb").onclick=()=>askLogin("",m.id);$("#gc").onclick=async()=>{try{await pset(m.id,h);ok(m,h)}catch(err){askLogin("Gagal membuat PIN: "+(err.message||err.code),m.id)}}}
+      else if(st===h)ok(m,h);else askLogin("PIN salah.",m.id)
+    }catch(err){askLogin("Tidak bisa terhubung: "+(err.message||err.code),m.id)}}}
+$("#lg").onclick=()=>{if(isEd){try{localStorage.removeItem("creativeKey")}catch(e){}setEd(null)}else askLogin()};
+const twice=b=>{if(b.dataset.c)return true;b.dataset.c=1;b.textContent+=" – klik lagi";return false};
+async function openTeam(){const st=await Promise.all(team.map(m=>pget(m.id).catch(()=>null)));
+  gate(`<div class="gbox" style="max-width:740px;width:92vw;max-height:85vh;overflow:auto"><h2>Kelola Tim</h2><p class="sub">Ubah nama atau jabatan, lalu klik Simpan. Centang Lead untuk akses penuh (semua KPI dan Kelola Tim). Ganti orang: isi nama baru lalu klik Ganti orang, PIN direset dan riwayat lama tetap tersimpan atas nama lama.</p>`
+  +team.map((m,i)=>`<div class="row" style="display:block"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input data-f="name" data-i="${i}" value="${esc(m.name)}" style="width:110px"><input data-f="role" data-i="${i}" value="${esc(m.role)}" style="flex:1;min-width:160px"><label><input type="checkbox" data-f="lead" data-i="${i}" ${m.lead?"checked":""}> Lead</label></div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button data-a="save" data-i="${i}">Simpan</button><button data-a="swap" data-i="${i}">Ganti orang</button><button data-a="pin" data-i="${i}">Reset PIN</button><button data-a="del" data-i="${i}">Hapus</button><span class="sub">${st[i]?"PIN sudah dibuat":"PIN belum dibuat"}</span></div></div>`).join("")
+  +`<h3 style="margin:14px 0 6px">Tambah anggota</h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="tn" placeholder="Nama" style="width:110px"><input id="tr" placeholder="Jabatan" style="flex:1;min-width:160px"><label><input type="checkbox" id="tl"> Lead</label><button class="pri" data-a="add">Tambah</button></div><p class="gerr" id="tm"></p><p><button id="px">Tutup</button></p></div>`);
+  $("#px").onclick=()=>$("#gate").style.display="none";
+  $("#gate").onclick=async e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,i=+b.dataset.i,g=f=>document.querySelector(`[data-f="${f}"][data-i="${i}"]`),msg=t=>{$("#tm").textContent=t},nl=team.filter(x=>x.lead).length;
+    try{
+      if(a==="add"){const n=$("#tn").value.trim(),r=$("#tr").value.trim();if(!n)return msg("Isi nama dulu.");if(team.some(x=>x.name.toLowerCase()===n.toLowerCase()))return msg("Nama sudah ada.");
+        await saveTeam([...team,{id:n.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+Date.now().toString(36),name:n,role:r||"Creative Team",lead:$("#tl").checked}])}
+      else{const m=team[i];
+        if(a==="save"||a==="swap"){const n=g("name").value.trim(),r=g("role").value.trim(),l=g("lead").checked;
+          if(!n)return msg("Nama tidak boleh kosong.");if(team.some((x,k)=>k!==i&&x.name.toLowerCase()===n.toLowerCase()))return msg("Nama sudah dipakai.");
+          if(!l&&m.lead&&nl<2)return msg("Harus ada minimal satu Lead.");
+          if(a==="swap"){if(n===m.name)return msg("Untuk Ganti orang, isi nama baru dulu.");if(!twice(b))return}
+          await saveTeam(team.map((x,k)=>k===i?{...x,name:n,role:r||x.role,lead:l}:x));if(a==="swap")await pdel(m.id)}
+        else if(a==="pin"){if(!twice(b))return;await pdel(m.id)}
+        else if(a==="del"){if(m.lead&&nl<2)return msg("Tidak bisa menghapus satu-satunya Lead.");if(!twice(b))return;await saveTeam(team.filter((x,k)=>k!==i));await pdel(m.id)}}
+      openTeam()}catch(err){msg("Gagal menyimpan: "+(err.message||err.code))}}}
+$("#pm").onclick=openTeam;
+async function restore(){let v=null;try{v=JSON.parse(localStorage.getItem("creativeKey")||"null")}catch(e){}if(!v||!v.id)return;const m=team.find(x=>x.id===v.id);if(!m)return;try{if(await pget(m.id)===v.h)setEd(m)}catch(e){}}
+onSnapshot(tref,s=>{if(s.exists()&&Array.isArray(s.data().members))team=s.data().members;syncTeam();if(!restored){restored=true;restore()}},()=>{if(!restored){restored=true;restore()}});
+</script>
+</body>
+</html>
