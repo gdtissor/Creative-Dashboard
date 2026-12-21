@@ -162,7 +162,7 @@ function render(){renderBoard();$("#rng").style.display=view==="dl"&&wm!=="d"?"f
   const[lo0,hi]=span(),lo=fs==="Done"&&wm==="d"?0:lo0,winLabel=wm==="m"?"In "+mon2:wm==="r"?"In date range":"Next "+win+" days",over=wm==="d"?f.filter(i=>i.dl<T&&i.status!=="Done"):[],inWin=f.filter(i=>i.dl>=lo&&i.dl<=hi).sort((a,b)=>a.dl-b.dl);
   const live=f.filter(i=>i.status!=="Done");
   $("#kpis").innerHTML=[["Overdue",over.length,"#4b5563"],["Due today",live.filter(i=>i.dl===T).length,"var(--amb)"],
-    ["Next 7 days",live.filter(i=>i.dl>=T&&i.dl<=T+7*D).length,""],[winLabel,inWin.length,""],
+    ["Next 7 days",live.filter(i=>i.dl>=T&&i.dl<=T+7*D).length,""],["Next 14 days",live.filter(i=>i.dl>=T&&i.dl<=T+14*D).length,""],...(wm==="d"&&(win===7||win===14)?[]:[[winLabel,inWin.length,""]]),
     ["Brief missing",inWin.filter(i=>!i.brief).length,"var(--amb)"]].map(k=>`<div class="kpi"><b style="color:${k[2]}">${k[1]}</b><span>${k[0]}</span></div>`).join("");
   const g={};(tot=[...over.sort((a,b)=>a.dl-b.dl),...inWin].filter(i=>!fs||i.status===fs),$("#more").innerHTML=lm==="list"&&tot.length>lim?`<button id="sa">${showAll?"Ciutkan daftar":"Tampilkan semua ("+(tot.length-lim)+" lagi)"}</button>`:"",showAll?tot:tot.slice(0,lim)).forEach(i=>{const k=i.dl<T?"over":i.dl;(g[k]=g[k]||[]).push(i)});
   let h="";
@@ -350,7 +350,19 @@ opts();render();
 const gate=h=>{const g=$("#gate");g.style.display="flex";g.innerHTML=h};
 const WS="main",db=getFirestore(initializeApp(FIREBASE_CONFIG)),cref=collection(db,"teams",WS,"requests"),pref=doc(db,"teams",WS,"meta","creative");
 col={add:d=>addDoc(cref,d),doc:id=>{const r=doc(db,"teams",WS,"requests",id);return{update:d=>updateDoc(r,d),delete:()=>deleteDoc(r)}}};
-onSnapshot(cref,q=>{items=q.docs.map(d=>({id:d.id,status:"To do",...d.data()}));opts();render()},e=>note("Gagal memuat data: "+(e.message||e.code)));
+/* notif browser kalau ada request baru dari orang lain */
+let sudah=null;
+function notifBaru(docs){
+  if(sudah&&window.Notification&&Notification.permission==="granted")docs.forEach(d=>{
+    if(sudah.has(d.id)||d.metadata.hasPendingWrites)return;const r=d.data();
+    try{const n=new Notification("Request baru: "+(r.project||"-"),{body:"Dari "+(r.by||"-")+(r.dl?" · deadline "+new Date(r.dl).toLocaleDateString("id-ID",{day:"numeric",month:"short"}):""),tag:d.id});n.onclick=()=>{window.focus();n.close()}}catch(e){}});
+  sudah=new Set([...(sudah||[]),...docs.map(d=>d.id)]);
+}
+const nb=document.createElement("button");nb.type="button";
+const labelNotif=()=>{nb.textContent=!window.Notification?"Notif tidak didukung":Notification.permission==="granted"?"🔔 Notif aktif":Notification.permission==="denied"?"🔕 Notif diblokir":"🔔 Aktifkan notif";nb.disabled=!window.Notification||Notification.permission!=="default"};
+nb.onclick=async()=>{await Notification.requestPermission();labelNotif()};
+labelNotif();document.querySelector("#pm").after(nb);
+onSnapshot(cref,q=>{notifBaru(q.docs);items=q.docs.map(d=>({id:d.id,status:"To do",...d.data()}));opts();render()},e=>note("Gagal memuat data: "+(e.message||e.code)));
 const DEF=[["vivi","Vivi","Graphic Designer",0],["tio","Tio","Graphic Designer",0],["alfin","Alfin","Graphic Designer",0],["jenni","Jenni","Graphic Designer",0],["arif","Arif","Videographer & Photographer",0],["alika","Alika","Creative Lead",1]].map(([id,name,role,l])=>({id,name,role,lead:!!l}));
 let team=DEF,restored=false;const tref=doc(db,"teams",WS,"meta","team");
 const KE=()=>isLead?EXECS:EXECS.filter(e=>e===me),AL=()=>isLead?[...new Set(items.flatMap(i=>i.ex||[]))].filter(n=>!EXECS.includes(n)):[];
