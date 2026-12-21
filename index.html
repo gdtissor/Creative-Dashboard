@@ -79,6 +79,19 @@ body:not(.ed) .ced{display:none!important}body.ed .req{display:none}
 .rr{display:flex;align-items:center;gap:8px;width:220px;flex:none;justify-content:flex-end}.ex{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 @media(max-width:760px){.item.cmp{flex-wrap:wrap}.item.cmp .rt{flex-basis:100%}.rm,.rr{width:auto}.rr{margin-left:auto}}
 body:not(.led) .led{display:none!important}
+.kw{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto}
+.kt{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+.kt th,.kt td{padding:11px 8px;text-align:right;border-bottom:1px solid #edf0f5}
+.kt thead th{background:#f7f8fa;font-size:11.5px;line-height:1.3;white-space:normal;vertical-align:bottom}
+.kt thead tr:first-child th{text-align:center;background:#3d4350;color:#fff;font-size:12px;padding:8px}
+.kt .g{border-left:2px solid #d5d9e2}
+.kt th:first-child,.kt td:first-child{position:sticky;left:0;text-align:left;padding-left:16px;background:var(--card);font-weight:600;z-index:1}
+.kt thead th:first-child{background:#f7f8fa}.kt thead tr:first-child th:first-child{background:#3d4350}
+.kt tbody tr:hover td{background:#f3f6fd}
+.kt tfoot td{background:#eceef2;font-weight:700;border:0;border-top:2px solid #3d4350}.kt tfoot td:first-child{background:#eceef2}.kt tfoot .g{border-left:2px solid #d5d9e2}
+.pc{display:inline-block;min-width:46px;padding:2px 7px;border-radius:99px;font-weight:700;text-align:center}
+.ok{background:#dcf5e9;color:#08764a}.mid{background:#fff0d6;color:#8f5100}.bad{background:#ffe3e8;color:#b80f30}
+.kn{color:var(--mut);font-size:12.5px;line-height:1.7;margin:12px 4px;padding-left:16px;max-width:90ch}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&display=swap" rel="stylesheet">
 </head>
@@ -171,15 +184,31 @@ async function exp(name,head,body){const q=s=>{s=String(s??"");if(/^[=+\-@]/.tes
   await d.save({filename:`kpi-${name}-${mon}.csv`,data:"\uFEFF"+[head,...body].map(r=>r.map(q).join(",")).join("\r\n")})}catch(e){note("Export gagal: "+(e.message||e.code))}}
 function renderKPI(){
   const rows=items.filter(i=>i.status==="Done"&&ym(i.dl)===mon&&(!fb||i.brand===fb)&&(isLead||(i.ex||[]).includes(me)));
-  const st=e=>{const a=e?rows.filter(r=>(r.ex||[]).includes(e)):rows,rt=a.filter(r=>r.rating),ot=a.filter(r=>r.doneAt);
-    return {n:a.length,v:a.reduce((s,r)=>s+(+r.v||0),0),o:a.reduce((s,r)=>s+(+r.out||0),0),ot:ot.length?Math.round(ot.filter(r=>r.doneAt<r.dl+D).length/ot.length*100)+"%":"–",rn:rt.length,av:rt.length?(rt.reduce((s,r)=>s+r.rating,0)/rt.length).toFixed(2):"–",k:["revStar","c1","c2","c3","c4","c5"].map(f=>{const x=a.filter(r=>r[f]);return x.length?(x.reduce((s,r)=>s+r[f],0)/x.length).toFixed(1):"–"})}};
-  const line=(name,s)=>`<tr><td>${esc(name)}</td><td>${s.n}</td><td>${s.v}</td><td>${s.o}</td><td>${s.ot}</td><td>${s.av}</td>${s.k.map(x=>`<td>${x}</td>`).join("")}<td>${s.rn}/${s.n}</td></tr>`;
+  const has=x=>x!==undefined&&x!==null&&x!=="",pct=(x,y)=>y?Math.round(x/y*100):null,sum=(a,f)=>a.reduce((t,r)=>t+(+r[f]||0),0);
+  /* Ketepatan waktu & revisi dihitung per request, tidak dikali variasi/total output */
+  const st=e=>{const a=e?rows.filter(r=>(r.ex||[]).includes(e)):rows,dn=a.filter(r=>r.doneAt),on=dn.filter(r=>r.doneAt<r.dl+D).length,
+    rv=a.filter(r=>has(r.revN)),rd=rv.filter(r=>+r.revN>0).length,
+    k=["c1","c2","c3","c4","c5"].map(f=>{const x=a.filter(r=>r[f]);return x.length?sum(x,f)/x.length*20:null}),
+    full=a.filter(r=>CR.every(c=>r[c[0]]));
+    return {n:a.length,v:sum(a,"v"),o:sum(a,"out"),on,late:dn.length-on,op:pct(on,dn.length),tr:rv.length?sum(rv,"revN"):null,rd:rv.length?rd:null,rp:pct(rd,rv.length),
+      rn:a.filter(r=>r.rating).length,k:k.map(x=>x===null?null:Math.round(x)),tot:full.length?Math.round(full.reduce((t,r)=>t+CR.reduce((u,c)=>u+r[c[0]],0),0)/full.length*4):null}};
+  const d=x=>x===null?"–":x,p=x=>x===null?"–":x+"%",
+    tag=(x,c)=>x===null?"–":`<span class="pc ${c}">${x}%</span>`,hi=x=>x>=90?"ok":x>=70?"mid":"bad",lo=x=>x<=25?"ok":x<=60?"mid":"bad";
+  const line=(name,s)=>`<tr><td>${esc(name)}</td><td class="g">${s.n}</td><td>${s.v}</td><td>${s.o}</td><td class="g">${s.on}</td><td>${s.late}</td><td>${tag(s.op,hi(s.op))}</td><td class="g">${d(s.tr)}</td><td>${d(s.rd)}</td><td>${tag(s.rp,lo(s.rp))}</td><td class="g">${s.rn}/${s.n}</td>${s.k.map(x=>`<td>${p(x)}</td>`).join("")}<td class="g">${tag(s.tot,hi(s.tot))}</td></tr>`;
+  const th=(l,g)=>`<th${g?' class="g"':""}>${l}</th>`;
   $("#kpiview").innerHTML=`<div class="ctrl" style="margin-bottom:12px"><input type="month" id="mo" value="${mon}"><button id="e1">Export per request (CSV)</button><button id="e2">Export per executor (CSV)</button></div>
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto"><table><thead><tr><th>Executor</th><th>Done requests</th><th>Variasi output</th><th>Total output</th><th>On time</th><th>Avg rating</th><th>Revisi</th><th>Kreativitas</th><th>Brief</th><th>Konsistensi</th><th>Efisiensi</th><th>Komunikasi</th><th>Rated</th></tr></thead><tbody>${KE().map(e=>line(e,st(e))).join("")}${AL().map(e=>line(e+" (mantan)",st(e))).join("")}${isLead?line("All (unique)",st()):""}</tbody></table>
-  <p class="sub">${isLead?"Tampilan Lead: semua executor.":"Kamu hanya melihat KPI dirimu sendiri."} Bulan = bulan deadline, hanya request berstatus Done. Kalau satu request dikerjakan beberapa executor, tiap executor dihitung penuh; baris All menghitungnya sekali. On time = di-Done-kan paling lambat di hari deadline.</p></div>`;
+  <div class="kw"><table class="kt"><thead><tr><th></th><th class="g" colspan="3">Pekerjaan</th><th class="g" colspan="3">Ketepatan waktu</th><th class="g" colspan="3">Revisi</th><th class="g" colspan="7">Penilaian</th></tr>
+  <tr>${th("Executor")}${th("Request done",1)}${th("Variasi output")}${th("Total output")}${th("On time",1)}${th("Telat")}${th("% On time")}${th("Total revisi",1)}${th("Request direvisi")}${th("% Direvisi")}${th("Dinilai",1)}${["Kreati&shy;vitas","Brief","Konsis&shy;tensi","Efisiensi","Komu&shy;nikasi"].map(l=>th(l)).join("")}${th("Total rating",1)}</tr></thead>
+  <tbody>${KE().map(e=>line(e,st(e))).join("")}${AL().map(e=>line(e+" (mantan)",st(e))).join("")}</tbody>${isLead?`<tfoot>${line("All (unique)",st())}</tfoot>`:""}</table></div>
+  <ul class="kn"><li>${isLead?"Tampilan Lead: semua executor.":"Kamu hanya melihat KPI dirimu sendiri."} Bulan = bulan deadline, hanya request berstatus Done.</li>
+  <li>Ketepatan waktu dan revisi dihitung <b>per request</b>: 1 request dengan 5 output tetap dihitung 1.</li>
+  <li>On time = di-Done-kan paling lambat di hari deadline. % On time = On time ÷ (On time + Telat).</li>
+  <li>% Direvisi = request dengan minimal 1 revisi ÷ request yang angka revisinya sudah diisi.</li>
+  <li>Total rating = rata-rata 5 kriteria (masing-masing 20%).</li>
+  <li>Satu request dengan beberapa executor dihitung penuh untuk tiap executor; baris All menghitungnya sekali.</li></ul>`;
   $("#mo").onchange=e=>{mon=e.target.value||mon;renderKPI()};
-  $("#e1").onclick=()=>exp("requests",["No","Brand","Divisi","Kategori","Project","Requested by","Executor","Deadline","Done at","On time","Variasi output","Total output","Rating","Revisi (bintang)","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Rating note"],rows.map(r=>[r.no,r.brand,r.div||"",(r.cat||"")+(r.sub?" - "+r.sub:""),r.project,r.by,(r.ex||[]).join("; "),ld(r.dl),r.doneAt?ld(r.doneAt):"",r.doneAt?(r.doneAt<r.dl+D?"Yes":"No"):"",r.v,r.out,r.rating||"",r.revStar||"",r.c1||"",r.c2||"",r.c3||"",r.c4||"",r.c5||"",r.ratingNote||""]));
-  $("#e2").onclick=()=>exp("executors",["Executor","Done requests","Variasi output","Total output","On time","Avg rating","Revisi","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Rated"],KE().concat(AL()).map(e=>{const s=st(e);return [e,s.n,s.v,s.o,s.ot,s.av,...s.k,s.rn]}));
+  $("#e1").onclick=()=>exp("requests",["No","Brand","Divisi","Kategori","Project","Requested by","Executor","Deadline","Done at","On time","Variasi output","Total output","Rating","Jumlah revisi","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Rating note"],rows.map(r=>[r.no,r.brand,r.div||"",(r.cat||"")+(r.sub?" - "+r.sub:""),r.project,r.by,(r.ex||[]).join("; "),ld(r.dl),r.doneAt?ld(r.doneAt):"",r.doneAt?(r.doneAt<r.dl+D?"Yes":"No"):"",r.v,r.out,r.rating||"",r.revN??"",r.c1||"",r.c2||"",r.c3||"",r.c4||"",r.c5||"",r.ratingNote||""]));
+  $("#e2").onclick=()=>exp("executors",["Executor","Request done","Variasi output","Total output","On time","Telat","% On time","Total revisi","Request direvisi","% Direvisi","Dinilai","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Total rating"],KE().concat(AL()).map(e=>{const s=st(e);return [e,s.n,s.v,s.o,s.on,s.late,p(s.op),d(s.tr),d(s.rd),p(s.rp),s.rn,...s.k.map(p),p(s.tot)]}));
 }
 let tot=[],fbm=false,showAll=false,am="",aq="",cl={};const lim=20,defCol=k=>k!=="over"&&+k>T+7*D,SP={"To do":"background:#e3e5e9;color:#3d4350","In progress":"background:#ffe9c7;color:#8a5200",Review:"background:#ece3ff;color:#5b2fb8",Done:"background:#d9f5e5;color:#0b7a47"},dAt=i=>i.doneAt||i.dl,isArch=i=>i.status==="Done"&&ym(dAt(i))<ym(T);
 function renderArc(){
@@ -250,14 +279,14 @@ function remind(){const ur=items.filter(i=>i.status==="Done"&&!i.rating),g={};ur
 function openReview(id){
   const i=items.find(x=>x.id===id);if(!i)return;
   $("#formp").innerHTML=`<button class="x" id="fx">Close</button><h2>Nilai hasil kerja tim</h2><div class="sub">#${esc(i.no)} ${esc(i.project)}<br>Executor: ${esc((i.ex||[]).join(", ")||"–")}</div>
-  <form id="f"><label>Jumlah revisi di project ini *</label><select name="rb">${BANDS.map((b,k)=>`<option value="${k}" ${k===(i.revBand??0)?"selected":""}>${b}</option>`).join("")}</select>
+  <form id="f"><label>Jumlah revisi di request ini *</label><div class="sub" style="margin-bottom:4px">Hitung per request, bukan per output. Isi 0 kalau tidak ada revisi.</div><input type="number" name="rn" min="0" step="1" required value="${i.revN??""}">
   ${CR.map(([k,t,d])=>`<label>${t}</label><div class="sub" style="margin-bottom:4px">${d}</div><div class="lv">${LV.map((l,n)=>`<label class="rd"><input type="radio" name="${k}" value="${n+1}" ${(i[k]||0)===n+1?"checked":""} required>${l}</label>`).join("")}</div>`).join("")}
   <label>Masukan untuk tim (opsional)</label><textarea name="note">${esc(i.ratingNote||"")}</textarea>
   <p><button class="pri" type="submit">Kirim penilaian</button></p></form>`;
   closeAll();$("#formp").classList.add("open");$("#fx").onclick=closeAll;
-  $("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),rb=+d.rb,rs=RSTAR[rb],cs=CR.map(c=>+d[c[0]]);
-    const avg=Math.round((rs+cs.reduce((a,b)=>a+b,0))/6*100)/100;
-    try{await col.doc(id).update({revBand:rb,revStar:rs,...Object.fromEntries(CR.map((c,n)=>[c[0],cs[n]])),rating:avg,ratingNote:d.note,ratedAt:Date.now()});note("");closeAll()}catch(err){note("Penilaian gagal disimpan: "+(err.message||err.code))}};
+  $("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),rn=+d.rn,rb=rn<=2?0:rn<=5?1:rn<=8?2:rn<=11?3:4,rs=RSTAR[rb],cs=CR.map(c=>+d[c[0]]);
+    const avg=Math.round(cs.reduce((a,b)=>a+b,0)/5*100)/100;
+    try{await col.doc(id).update({revN:rn,revBand:rb,revStar:rs,...Object.fromEntries(CR.map((c,n)=>[c[0],cs[n]])),rating:avg,ratingNote:d.note,ratedAt:Date.now()});note("");closeAll()}catch(err){note("Penilaian gagal disimpan: "+(err.message||err.code))}};
 }
 const payload=d=>({project:d.project.trim(),brand:d.brand,div:d.div,cat:d.cat,sub:d.sub||"",by:d.by.trim(),dl:new Date(d.dl+"T00:00:00").getTime(),pillar:d.pillar||"",output:d.output,v:+d.v||1,out:+d.out||1,copy:d.copy,ref:d.ref,notes:d.notes,brief:!!(d.copy.trim()||d.ref.trim())});
 function formHTML(i,isNew,btn){
