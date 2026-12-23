@@ -111,7 +111,7 @@ body:not(.led) .led{display:none!important}
     <div class="seg" id="win"><button data-d="7">7 days</button><button data-d="14" class="on">14 days</button><button data-d="30">30 days</button><button data-d="m">Month</button><button data-d="r">Dates</button></div>
     <select id="fb"></select><select id="fd"></select><select id="fc"></select><select id="fe"></select>
     <label class="btn" style="text-transform:none;font-size:inherit;color:var(--tx)"><input type="checkbox" id="sd" style="width:auto"> Show done</label>
-    <button class="pri" id="nw">+ New request</button><button id="lg">Login tim creative</button><button id="pm" class="led">Kelola Tim</button>
+    <button class="pri" id="nw">+ New request</button><button id="lg">Login tim creative</button><button id="pm" class="led">Kelola Tim</button><button id="fo" class="led">Paksa semua keluar</button>
   </div>
 </header>
 <div id="gate" style="display:none"></div>
@@ -399,15 +399,25 @@ const pget=async id=>{const s=await getDoc(doc(db,"teams",WS,"pins",id));return 
 const pset=(id,h)=>setDoc(doc(db,"teams",WS,"pins",id),{h,at:Date.now()}),pdel=id=>deleteDoc(doc(db,"teams",WS,"pins",id));
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("creative-dash:"+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,40)}
 function setEd(m){if(m)hideEntry();else if(!lain)showEntry();meId=m?m.id:"";me=m?m.name:"";isEd=!!m;isLead=!!(m&&m.lead);document.body.classList.toggle("ed",isEd);document.body.classList.toggle("led",isLead);$("#lg").textContent=isEd?"Keluar ("+me+")":"Login tim creative";if(!isEd&&view==="kpi")setView("dl");closeAll();render()}
+const SV="v2";/* ganti nilai ini = semua sesi lama dipaksa login ulang */
 const LAIN="aebab9479c9960b44a9d58749ff1c3b052e70a69",hideEntry=()=>{$("#entry").style.display="none"},showEntry=()=>{$("#entry").style.display="flex";$("#eb").hidden=false;$("#ef").hidden=true};
-let lain=false;try{lain=sessionStorage.getItem("lain")==="1"}catch(e){}if(lain)hideEntry();
+let lain=false;try{lain=sessionStorage.getItem("lain")===SV}catch(e){}if(lain)hideEntry();
 $("#ek").onclick=()=>askLogin();$("#el").onclick=()=>{$("#eb").hidden=true;$("#ef").hidden=false;$("#ep").focus()};$("#eback").onclick=showEntry;
-$("#ef").onsubmit=async e=>{e.preventDefault();if(await sha($("#ep").value.trim())===LAIN){lain=true;try{sessionStorage.setItem("lain","1")}catch(x){}$("#ep").value="";$("#ee2").textContent="";hideEntry()}else $("#ee2").textContent="Passcode salah."};
+$("#ef").onsubmit=async e=>{e.preventDefault();if(await sha($("#ep").value.trim())===LAIN){lain=true;try{sessionStorage.setItem("lain",SV);markSesi()}catch(x){}$("#ep").value="";$("#ee2").textContent="";hideEntry()}else $("#ee2").textContent="Passcode salah."};
+/* sinyal logout massal: lead menekan "Paksa semua keluar", semua tab yang sedang terbuka diminta login ulang */
+const sref=doc(db,"teams",WS,"meta","sesi");let curSesi=null;
+function markSesi(){if(curSesi===null)return;try{sessionStorage.setItem("sv",curSesi)}catch(e){}}
+onSnapshot(sref,sn=>{curSesi=sn.exists()?String(sn.data().v):"0";let m=null;try{m=sessionStorage.getItem("sv")}catch(e){}
+  if(!(isEd||lain))return;if(m===null){markSesi();return}if(m!==curSesi)keluar()},()=>{});
+$("#fo").onclick=async()=>{const b=$("#fo");if(!twice(b))return;const v=String(Date.now());
+  try{await setDoc(sref,{v});try{sessionStorage.setItem("sv",v)}catch(e){}note("Semua orang lain diminta login ulang.")}catch(e){note("Gagal: "+(e.message||e.code))}b.textContent="Paksa semua keluar";delete b.dataset.c};
+/* keluar total; login hanya diingat selama tab ini terbuka */
+function keluar(){try{localStorage.removeItem("creativeKey");sessionStorage.removeItem("sess");sessionStorage.removeItem("lain");sessionStorage.removeItem("sv")}catch(e){}lain=false;setEd(null);showEntry()}
 function syncTeam(){EXECS.splice(0,EXECS.length,...team.map(m=>m.name));
   if(meId){const m=team.find(x=>x.id===meId);if(!m){setEd(null)}else{me=m.name;isLead=!!m.lead;document.body.classList.toggle("led",isLead);$("#lg").textContent="Keluar ("+me+")"}}
   opts();render()}
 const saveTeam=async m=>{team=m;syncTeam();await setDoc(tref,{members:m})};
-function ok(m,h){try{localStorage.setItem("creativeKey",JSON.stringify({id:m.id,h}));sessionStorage.setItem("sess","1")}catch(e){}$("#gate").style.display="none";setEd(m)}
+function ok(m,h){try{localStorage.setItem("creativeKey",JSON.stringify({id:m.id,h}));sessionStorage.setItem("sess",SV);markSesi()}catch(e){}$("#gate").style.display="none";setEd(m)}
 function askLogin(msg,sel){gate(`<form class="gbox" id="gf"><h2>Login tim creative</h2><p>Pilih namamu lalu masukkan PIN pribadi. Requester tidak perlu login.</p><select id="gn">${team.map(m=>`<option value="${esc(m.id)}" ${m.id===sel?"selected":""}>${esc(m.name)} · ${esc(m.role)}</option>`).join("")}</select><input id="gp" type="password" minlength="6" required placeholder="PIN (min. 6 karakter)"><p class="gerr">${esc(msg||"")}</p><button class="pri" type="submit">Masuk</button> <button type="button" id="gx">Batal</button></form>`);
   $("#gp").focus();$("#gx").onclick=()=>$("#gate").style.display="none";
   $("#gf").onsubmit=async e=>{e.preventDefault();const m=team.find(x=>x.id===$("#gn").value),h=await sha(m.id+":"+$("#gp").value.trim());
@@ -416,7 +426,7 @@ function askLogin(msg,sel){gate(`<form class="gbox" id="gf"><h2>Login tim creati
         $("#gb").onclick=()=>askLogin("",m.id);$("#gc").onclick=async()=>{try{await pset(m.id,h);ok(m,h)}catch(err){askLogin("Gagal membuat PIN: "+(err.message||err.code),m.id)}}}
       else if(st===h)ok(m,h);else askLogin("PIN salah.",m.id)
     }catch(err){askLogin("Tidak bisa terhubung: "+(err.message||err.code),m.id)}}}
-$("#lg").onclick=()=>{if(isEd){try{localStorage.removeItem("creativeKey");sessionStorage.removeItem("sess")}catch(e){}setEd(null)}else askLogin()};
+$("#lg").onclick=()=>{if(isEd)keluar();else askLogin()};
 const twice=b=>{if(b.dataset.c)return true;b.dataset.c=1;b.textContent+=" – klik lagi";return false};
 async function openTeam(){const st=await Promise.all(team.map(m=>pget(m.id).catch(()=>null)));
   gate(`<div class="gbox" style="max-width:740px;width:92vw;max-height:85vh;overflow:auto"><h2>Kelola Tim</h2><p class="sub">Ubah nama atau jabatan, lalu klik Simpan. Centang Lead untuk akses penuh (semua KPI dan Kelola Tim). Ganti orang: isi nama baru lalu klik Ganti orang, PIN direset dan riwayat lama tetap tersimpan atas nama lama.</p>`
@@ -437,7 +447,7 @@ async function openTeam(){const st=await Promise.all(team.map(m=>pget(m.id).catc
         else if(a==="del"){if(m.lead&&nl<2)return msg("Tidak bisa menghapus satu-satunya Lead.");if(!twice(b))return;await saveTeam(team.filter((x,k)=>k!==i));await pdel(m.id)}}
       openTeam()}catch(err){msg("Gagal menyimpan: "+(err.message||err.code))}}}
 $("#pm").onclick=openTeam;
-async function restore(){try{if(sessionStorage.getItem("sess")!=="1")return}catch(e){return}let v=null;try{v=JSON.parse(localStorage.getItem("creativeKey")||"null")}catch(e){}if(!v||!v.id)return;const m=team.find(x=>x.id===v.id);if(!m)return;try{if(await pget(m.id)===v.h)setEd(m)}catch(e){}}
+async function restore(){try{if(sessionStorage.getItem("sess")!==SV)return}catch(e){return}let v=null;try{v=JSON.parse(localStorage.getItem("creativeKey")||"null")}catch(e){}if(!v||!v.id)return;const m=team.find(x=>x.id===v.id);if(!m)return;try{if(await pget(m.id)===v.h)setEd(m)}catch(e){}}
 onSnapshot(tref,s=>{if(s.exists()&&Array.isArray(s.data().members))team=s.data().members;syncTeam();if(!restored){restored=true;restore()}},()=>{if(!restored){restored=true;restore()}});
 </script>
 </body>
