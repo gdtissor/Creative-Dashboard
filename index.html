@@ -78,7 +78,7 @@ body:not(.ed) .ced{display:none!important}body.ed .req{display:none}
 .rm{display:flex;gap:6px;width:250px;flex:none}.kc{background:#e3e5e9;color:#3d4350}.dc{background:#eef0f4;color:#5f6b8a}
 .rr{display:flex;align-items:center;gap:8px;width:220px;flex:none;justify-content:flex-end}.ex{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 @media(max-width:760px){.item.cmp{flex-wrap:wrap}.item.cmp .rt{flex-basis:100%}.rm,.rr{width:auto}.rr{margin-left:auto}}
-body:not(.led) .led{display:none!important}
+body:not(.led) .led{display:none!important} body.mg .noedit{display:none!important}
 .kw{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto}
 .kt{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
 .kt th,.kt td{padding:11px 8px;text-align:right;border-bottom:1px solid #edf0f5}
@@ -101,7 +101,7 @@ body:not(.led) .led{display:none!important}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="entry"><div class="gbox"><h2>Creative Team Dashboard</h2><div id="eb"><p class="sub">Pilih divisi kamu</p><button class="pri" id="ek">Divisi Kreatif</button><button id="el">Divisi Lain</button></div><form id="ef" hidden><p class="sub">Masukkan passcode divisi lain</p><input id="ep" type="password" placeholder="Passcode" autocomplete="off"><div class="gerr" id="ee2"></div><button class="pri">Masuk</button><button type="button" id="eback">Kembali</button></form></div></div>
+<div id="entry"><div class="gbox"><h2>Creative Team Dashboard</h2><div id="eb"><p class="sub">Pilih divisi kamu</p><button class="pri" id="ek">Divisi Kreatif</button><button id="el">Divisi Lain</button><button id="em">Management</button></div><form id="ef" hidden><p class="sub">Masukkan passcode divisi lain</p><input id="ep" type="password" placeholder="Passcode" autocomplete="off"><div class="gerr" id="ee2"></div><button class="pri">Masuk</button><button type="button" id="eback">Kembali</button></form></div></div>
 <div class="wrap">
 <header>
   <div><h1>Creative Team Dashboard</h1><div class="sub" id="today"></div></div>
@@ -249,7 +249,7 @@ function setView(v){if(v==="kpi"&&!isEd)return;view=v;const k=v==="kpi",ar=v==="
   $("#kpiview").style.display=k?"block":"none";$("#kpis").style.display=$("#dlview").style.display=k||ar?"none":"";
   ["#win","#lv","#fc","#fd","#fe"].forEach(s=>$(s).style.display=k||ar?"none":"");$("#sd").closest("label").style.display=k||ar?"none":"";render()}
 function closeAll(){document.querySelectorAll(".panel").forEach(p=>p.classList.remove("open"))}
-let isEd=false,me="",meId="",isLead=false;
+let isEd=false,me="",meId="",isLead=false,isMgmt=false;
 function olRow(i){const ok=/^https:\/\//.test(i.outLink||""),rated=!!i.rating,lk=`<a href="${esc(i.outLink)}" target="_blank" rel="noopener">Buka output ↗</a>`;
   let body;
   if(isEd)body=`<input id="ol" placeholder="https://… (Drive, Figma, dll)" value="${esc(i.outLink||"")}">`+(ok?`<div style="margin-top:4px">${lk}</div>`:"")+`<div class="sub" style="margin-top:4px">${rated?"Requester sudah menilai, link terbuka untuk dia.":"Requester baru bisa membuka link ini setelah menilai."}</div>`;
@@ -261,18 +261,18 @@ function openItem(id){
   $("#drawer").innerHTML=`<button class="x" id="cl">Close</button><h2>${esc(i.project)}</h2><div class="sub">Request #${esc(i.no)} · by ${esc(i.by)}</div>
   <div class="row req"><b>Status</b><div>${esc(i.status)} · ${esc((i.ex||[]).join(", ")||"Unassigned")}</div></div>
   <div class="row ced"><b>Status</b><select id="st">${STATUS.map(s=>`<option ${s===i.status?"selected":""}>${s}</option>`).join("")}</select></div>
-  <div class="row ced"><b>Executor</b><div>${EXECS.map(e=>`<label style="text-transform:none;font-size:13px;margin-right:10px;color:var(--tx);display:inline-block"><input type="checkbox" class="ee" value="${e}" ${(i.ex||[]).includes(e)?"checked":""} ${isLead?"":"disabled"} style="width:auto"> ${e}</label>`).join("")}</div></div>
+  <div class="row ced"><b>Executor</b><div>${EXECS.map(e=>`<label style="text-transform:none;font-size:13px;margin-right:10px;color:var(--tx);display:inline-block"><input type="checkbox" class="ee" value="${e}" ${(i.ex||[]).includes(e)?"checked":""} ${isLead&&!isMgmt?"":"disabled"} style="width:auto"> ${e}</label>`).join("")}</div></div>
   <div class="row"><b>Deadline</b><div>${fmt(i.dl)}</div></div>`+
   r("Brand",brandsOf(i).join(", "))+r("Divisi",i.div)+r("Kategori",kl(i.cat)+(i.sub?" · "+i.sub:""))+r("Outputs",(i.out||1)+" total · "+(i.v||1)+" variation")+r("Content pillar",i.pillar)+r("Format",i.output)+r("Brief",i.copy,"copy")+fotoRow("Foto brief",i.briefImg)+r("Reference",i.ref,"copy")+fotoRow("Foto reference",i.refImg)+r("Notes",i.notes,"copy")+olRow(i)+
-  (i.status==="Done"?`<div class="row"><b>Penilaian</b><div>${i.rating?`★ ${i.rating} / 5`:"Belum dinilai"} <button class="pri" id="rv">${i.rating?"Ubah penilaian":"Nilai sekarang"}</button></div></div>`:"")+`<p class="ced"><button class="pri" id="sv">Save changes</button> <button id="ed" class="led">Edit request</button> <button id="dl" class="led">Delete</button></p>`;
+  (i.status==="Done"?`<div class="row"><b>Penilaian</b><div>${i.rating?`★ ${i.rating} / 5`:"Belum dinilai"} <button class="pri" id="rv">${i.rating?"Ubah penilaian":"Nilai sekarang"}</button></div></div>`:"")+`<p class="ced"><button class="pri" id="sv">Save changes</button> <button id="ed" class="led noedit">Edit request</button> <button id="dl" class="led noedit">Delete</button></p>`;
   closeAll();$("#drawer").classList.add("open");$("#cl").onclick=closeAll;
   $("#st").onchange=()=>{$("#olr").style.display=$("#st").value==="Done"?"":"none"};
   const rb=$("#rv");if(rb)rb.onclick=()=>openReview(id);
   let rv=i.rating||0;document.querySelectorAll(".star").forEach(b=>b.onclick=()=>{rv=+b.dataset.n;document.querySelectorAll(".star").forEach(x=>x.classList.toggle("on",+x.dataset.n<=rv))});
   const rt=$("#rt");if(rt)rt.onclick=async()=>{if(!rv)return note("Pilih bintang dulu.");try{await col.doc(id).update({rating:rv,ratingNote:$("#rn").value,ratedAt:Date.now()});note("");closeAll()}catch(e){note("Rating gagal disimpan: "+(e.message||e.code))}};
   $("#sv").onclick=async()=>{try{await col.doc(id).update({status:$("#st").value,doneAt:$("#st").value==="Done"?(i.doneAt||Date.now()):null,ex:[...document.querySelectorAll(".ee:checked")].map(x=>x.value),outLink:$("#ol")?$("#ol").value.trim():(i.outLink||"")});closeAll()}catch(e){note("Could not save: "+(e.message||e.code))}};
-  $("#ed").onclick=()=>{if(isLead)openEdit(id)};
-  $("#dl").onclick=async()=>{if(!isLead)return;if($("#dl").dataset.s!=="1"){$("#dl").dataset.s="1";$("#dl").textContent="Click again to delete";return}
+  $("#ed").onclick=()=>{if(isLead&&!isMgmt)openEdit(id)};
+  $("#dl").onclick=async()=>{if(!isLead||isMgmt)return;if($("#dl").dataset.s!=="1"){$("#dl").dataset.s="1";$("#dl").textContent="Click again to delete";return}
     try{await col.doc(id).delete();closeAll()}catch(e){note("Could not delete: "+(e.message||e.code))}};
 }
 const BANDS=["0-2 revisi (bintang 5)","3-5 revisi (bintang 4)","6-8 revisi (bintang 2)","9-11 revisi (bintang 1)","12+ revisi (bintang 1)"],RSTAR=[5,4,2,1,1],LV=["Buruk","Kurang Baik","Cukup","Baik","Sangat Baik"];
@@ -333,7 +333,7 @@ function formHTML(i,isNew,btn){
   <div><label>Kategori *</label><select name="cat" required>${ph}${sel([...new Set([...CATS,i.cat])].filter(Boolean),i.cat,kl)}</select></div></div>
   <div id="subw"><label>Jenis Offline *</label><select name="sub">${ph}${sel(SUBS,i.sub)}</select></div>
   <div id="pilw"><label>Content pillar</label><select name="pillar"><option value="">–</option>${sel(PILLARS,i.pillar)}</select></div>
-  <div class="two"><div><label>Deadline *</label><input type="date" name="dl" required ${isNew?`min="${ld(isLead?T:T+2*D)}"`:`value="${ld(i.dl)}"`}>${isNew?`<div class="sub" style="margin-top:4px">${isLead?"Sebagai Lead, kamu bisa mengatur deadline lebih cepat.":"Deadline minimal 2 hari dari hari ini. Butuh lebih cepat? Hubungi Lead dulu."}</div>`:""}</div><div><label>Requested by *</label><input name="by" required value="${v("by")}"></div></div>
+  <div class="two"><div><label>Deadline *</label><input type="date" name="dl" required ${isNew?`min="${ld(isLead&&!isMgmt?T:T+2*D)}"`:`value="${ld(i.dl)}"`}>${isNew?`<div class="sub" style="margin-top:4px">${isLead&&!isMgmt?"Sebagai Lead, kamu bisa mengatur deadline lebih cepat.":"Deadline minimal 2 hari dari hari ini. Butuh lebih cepat? Hubungi Lead dulu."}</div>`:""}</div><div><label>Requested by *</label><input name="by" required value="${v("by")}"></div></div>
   <label>Output format</label><input name="output" value="${v("output")}" placeholder="e.g. Instagram Feed 1350 x 1080 · Carousel">
   <div class="two"><div><label>Variasi</label><input type="number" name="v" min="1" value="${i.v||1}"></div><div><label>Total output</label><input type="number" name="out" min="1" value="${i.out||1}"></div></div>
   <label>Brief</label><textarea name="copy" placeholder="Tujuan, target audience, pesan utama, copy per slide, dll.">${v("copy")}</textarea>
@@ -355,7 +355,7 @@ function openForm(){
   closeAll();$("#formp").classList.add("open");$("#fx").onclick=closeAll;
   $("#f [name=cat]").onchange=dyn;dyn();
   $("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
-    if(!isLead&&d.dl<ld(T+2*D)){note("Deadline minimal "+ld(T+2*D)+". Untuk lebih cepat, hubungi Lead dulu.");return}
+    if((!isLead||isMgmt)&&d.dl<ld(T+2*D)){note("Deadline minimal "+ld(T+2*D)+". Untuk lebih cepat, hubungi Lead dulu.");return}
     const yr=Math.max(new Date().getFullYear(),2027),no=yr+"-"+String(items.reduce((m,i)=>{const n=String(i.no||"");return n.startsWith(yr+"-")?Math.max(m,+n.slice(5)||0):m},0)+1).padStart(2,"0");
     try{await col.add({no,...payload(d),ex:[],status:"To do",created:Date.now()});closeAll()}catch(err){note("Could not submit: "+(err.message||err.code))}};
 }
@@ -405,12 +405,18 @@ const KE=()=>isLead?EXECS:EXECS.filter(e=>e===me),AL=()=>isLead?[...new Set(item
 const pget=async id=>{const s=await getDoc(doc(db,"teams",WS,"pins",id));return s.exists()?s.data().h:null};
 const pset=(id,h)=>setDoc(doc(db,"teams",WS,"pins",id),{h,at:Date.now()}),pdel=id=>deleteDoc(doc(db,"teams",WS,"pins",id));
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("creative-dash:"+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,40)}
-function setEd(m){if(m)hideEntry();else if(!lain)showEntry();meId=m?m.id:"";me=m?m.name:"";isEd=!!m;isLead=!!(m&&m.lead);document.body.classList.toggle("ed",isEd);document.body.classList.toggle("led",isLead);$("#lg").textContent=isEd?"Keluar ("+me+")":"Login tim creative";if(!isEd&&view==="kpi")setView("dl");closeAll();render()}
+function setEd(m){if(m)hideEntry();else if(!lain)showEntry();meId=m?m.id:"";me=m?m.name:"";isEd=!!m;isLead=!!(m&&m.lead);isMgmt=!!(m&&m.mgmt);document.body.classList.toggle("mg",isMgmt);document.body.classList.toggle("ed",isEd);document.body.classList.toggle("led",isLead);$("#lg").textContent=isEd?"Keluar ("+me+")":"Login tim creative";if(!isEd&&view==="kpi")setView("dl");closeAll();render()}
 const SV="v2";/* ganti nilai ini = semua sesi lama dipaksa login ulang */
-const LAIN="aebab9479c9960b44a9d58749ff1c3b052e70a69",hideEntry=()=>{$("#entry").style.display="none"},showEntry=()=>{$("#entry").style.display="flex";$("#eb").hidden=false;$("#ef").hidden=true};
+const MGMT={id:"management",name:"Management",lead:true,mgmt:true},MG="0b0f5814eedcd7f40815ec7b98c60ee0ac976b29",LAIN="aebab9479c9960b44a9d58749ff1c3b052e70a69",hideEntry=()=>{$("#entry").style.display="none"},showEntry=()=>{$("#entry").style.display="flex";$("#eb").hidden=false;$("#ef").hidden=true};
 let lain=false;try{lain=sessionStorage.getItem("lain")===SV}catch(e){}if(lain)hideEntry();
-$("#ek").onclick=()=>askLogin();$("#el").onclick=()=>{$("#eb").hidden=true;$("#ef").hidden=false;$("#ep").focus()};$("#eback").onclick=showEntry;
-$("#ef").onsubmit=async e=>{e.preventDefault();if(await sha($("#ep").value.trim())===LAIN){lain=true;try{sessionStorage.setItem("lain",SV);markSesi()}catch(x){}$("#ep").value="";$("#ee2").textContent="";hideEntry()}else $("#ee2").textContent="Passcode salah."};
+let ent="lain";
+$("#ek").onclick=()=>askLogin();
+const pasc=w=>{ent=w;$("#eb").hidden=true;$("#ef").hidden=false;$("#ef p").textContent=w==="mgmt"?"Masukkan passcode Management":"Masukkan passcode divisi lain";$("#ee2").textContent="";$("#ep").focus()};
+$("#el").onclick=()=>pasc("lain");$("#em").onclick=()=>pasc("mgmt");$("#eback").onclick=showEntry;
+$("#ef").onsubmit=async e=>{e.preventDefault();const h=await sha($("#ep").value.trim());
+  if(ent==="mgmt"&&h===MG){try{sessionStorage.setItem("mgmt",SV);markSesi()}catch(x){}$("#ep").value="";$("#ee2").textContent="";setEd(MGMT)}
+  else if(ent==="lain"&&h===LAIN){lain=true;try{sessionStorage.setItem("lain",SV);markSesi()}catch(x){}$("#ep").value="";$("#ee2").textContent="";hideEntry()}
+  else $("#ee2").textContent="Passcode salah."};
 /* sinyal logout massal: lead menekan "Paksa semua keluar", semua tab yang sedang terbuka diminta login ulang */
 const sref=doc(db,"teams",WS,"meta","sesi");let curSesi=null;
 function markSesi(){if(curSesi===null)return;try{sessionStorage.setItem("sv",curSesi)}catch(e){}}
@@ -419,9 +425,9 @@ onSnapshot(sref,sn=>{curSesi=sn.exists()?String(sn.data().v):"0";let m=null;try{
 $("#fo").onclick=async()=>{const b=$("#fo");if(!twice(b))return;const v=String(Date.now());
   try{await setDoc(sref,{v});try{sessionStorage.setItem("sv",v)}catch(e){}note("Semua orang lain diminta login ulang.")}catch(e){note("Gagal: "+(e.message||e.code))}b.textContent="Paksa semua keluar";delete b.dataset.c};
 /* keluar total; login hanya diingat selama tab ini terbuka */
-function keluar(){try{localStorage.removeItem("creativeKey");sessionStorage.removeItem("sess");sessionStorage.removeItem("lain");sessionStorage.removeItem("sv")}catch(e){}lain=false;setEd(null);showEntry()}
+function keluar(){try{localStorage.removeItem("creativeKey");sessionStorage.removeItem("sess");sessionStorage.removeItem("lain");sessionStorage.removeItem("mgmt");sessionStorage.removeItem("sv")}catch(e){}lain=false;setEd(null);showEntry()}
 function syncTeam(){EXECS.splice(0,EXECS.length,...team.map(m=>m.name));
-  if(meId){const m=team.find(x=>x.id===meId);if(!m){setEd(null)}else{me=m.name;isLead=!!m.lead;document.body.classList.toggle("led",isLead);$("#lg").textContent="Keluar ("+me+")"}}
+  if(meId&&!isMgmt){const m=team.find(x=>x.id===meId);if(!m){setEd(null)}else{me=m.name;isLead=!!m.lead;document.body.classList.toggle("led",isLead);$("#lg").textContent="Keluar ("+me+")"}}
   opts();render()}
 const saveTeam=async m=>{team=m;syncTeam();await setDoc(tref,{members:m})};
 function ok(m,h){try{localStorage.setItem("creativeKey",JSON.stringify({id:m.id,h}));sessionStorage.setItem("sess",SV);markSesi()}catch(e){}$("#gate").style.display="none";setEd(m)}
@@ -454,7 +460,7 @@ async function openTeam(){const st=await Promise.all(team.map(m=>pget(m.id).catc
         else if(a==="del"){if(m.lead&&nl<2)return msg("Tidak bisa menghapus satu-satunya Lead.");if(!twice(b))return;await saveTeam(team.filter((x,k)=>k!==i));await pdel(m.id)}}
       openTeam()}catch(err){msg("Gagal menyimpan: "+(err.message||err.code))}}}
 $("#pm").onclick=openTeam;
-async function restore(){try{if(sessionStorage.getItem("sess")!==SV)return}catch(e){return}let v=null;try{v=JSON.parse(localStorage.getItem("creativeKey")||"null")}catch(e){}if(!v||!v.id)return;const m=team.find(x=>x.id===v.id);if(!m)return;try{if(await pget(m.id)===v.h)setEd(m)}catch(e){}}
+async function restore(){try{if(sessionStorage.getItem("mgmt")===SV){setEd(MGMT);return}}catch(e){}try{if(sessionStorage.getItem("sess")!==SV)return}catch(e){return}let v=null;try{v=JSON.parse(localStorage.getItem("creativeKey")||"null")}catch(e){}if(!v||!v.id)return;const m=team.find(x=>x.id===v.id);if(!m)return;try{if(await pget(m.id)===v.h)setEd(m)}catch(e){}}
 onSnapshot(tref,s=>{if(s.exists()&&Array.isArray(s.data().members))team=s.data().members;syncTeam();if(!restored){restored=true;restore()}},()=>{if(!restored){restored=true;restore()}});
 </script>
 </body>
