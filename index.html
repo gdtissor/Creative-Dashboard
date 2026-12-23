@@ -96,12 +96,10 @@ body:not(.led) .led{display:none!important}
 .ths{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.ths img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.th{position:relative}.th .hapus{position:absolute;top:2px;right:2px;padding:0 7px;border-radius:99px}.zoom{cursor:zoom-in}
 .lb{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px}.lb img{max-width:100%;max-height:100%}
 .rvo label{display:flex;align-items:center;gap:10px;text-transform:none;margin:0;padding:8px 0;cursor:pointer}.rvo input{width:auto;margin:0}
-#entry{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:40;padding:20px}#entry .gbox{text-align:center}#entry button{width:100%;margin:6px 0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="entry"><div class="gbox"><h2>Creative Team Dashboard</h2><div id="eb"><p class="sub">Pilih divisi kamu</p><button class="pri" id="ek">Divisi Kreatif</button><button id="el">Divisi Lain</button></div><form id="ef" hidden><p class="sub">Masukkan passcode divisi lain</p><input id="ep" type="password" placeholder="Passcode" autocomplete="off"><div class="gerr" id="ee2"></div><button class="pri">Masuk</button><button type="button" id="eback">Kembali</button></form></div></div>
 <div class="wrap">
 <header>
   <div><h1>Creative Team Dashboard</h1><div class="sub" id="today"></div></div>
@@ -255,18 +253,18 @@ function openItem(id){
   $("#drawer").innerHTML=`<button class="x" id="cl">Close</button><h2>${esc(i.project)}</h2><div class="sub">Request #${esc(i.no)} · by ${esc(i.by)}</div>
   <div class="row req"><b>Status</b><div>${esc(i.status)} · ${esc((i.ex||[]).join(", ")||"Unassigned")}</div></div>
   <div class="row ced"><b>Status</b><select id="st">${STATUS.map(s=>`<option ${s===i.status?"selected":""}>${s}</option>`).join("")}</select></div>
-  <div class="row ced"><b>Executor</b><div>${EXECS.map(e=>`<label style="text-transform:none;font-size:13px;margin-right:10px;color:var(--tx);display:inline-block"><input type="checkbox" class="ee" value="${e}" ${(i.ex||[]).includes(e)?"checked":""} ${isLead?"":"disabled"} style="width:auto"> ${e}</label>`).join("")}</div></div>
+  <div class="row ced"><b>Executor</b><div>${EXECS.map(e=>`<label style="text-transform:none;font-size:13px;margin-right:10px;color:var(--tx);display:inline-block"><input type="checkbox" class="ee" value="${e}" ${(i.ex||[]).includes(e)?"checked":""} style="width:auto"> ${e}</label>`).join("")}</div></div>
   <div class="row"><b>Deadline</b><div>${fmt(i.dl)}</div></div>`+
   r("Brand",brandsOf(i).join(", "))+r("Divisi",i.div)+r("Kategori",kl(i.cat)+(i.sub?" · "+i.sub:""))+r("Outputs",(i.out||1)+" total · "+(i.v||1)+" variation")+r("Content pillar",i.pillar)+r("Format",i.output)+r("Brief",i.copy,"copy")+fotoRow("Foto brief",i.briefImg)+r("Reference",i.ref,"copy")+fotoRow("Foto reference",i.refImg)+r("Notes",i.notes,"copy")+olRow(i)+
-  (i.status==="Done"?`<div class="row"><b>Penilaian</b><div>${i.rating?`★ ${i.rating} / 5`:"Belum dinilai"} <button class="pri" id="rv">${i.rating?"Ubah penilaian":"Nilai sekarang"}</button></div></div>`:"")+`<p class="ced"><button class="pri" id="sv">Save changes</button> <button id="ed" class="led">Edit request</button> <button id="dl" class="led">Delete</button></p>`;
+  (i.status==="Done"?`<div class="row"><b>Penilaian</b><div>${i.rating?`★ ${i.rating} / 5`:"Belum dinilai"} <button class="pri" id="rv">${i.rating?"Ubah penilaian":"Nilai sekarang"}</button></div></div>`:"")+`<p class="ced"><button class="pri" id="sv">Save changes</button> <button id="ed">Edit request</button> <button id="dl">Delete</button></p>`;
   closeAll();$("#drawer").classList.add("open");$("#cl").onclick=closeAll;
   $("#st").onchange=()=>{$("#olr").style.display=$("#st").value==="Done"?"":"none"};
   const rb=$("#rv");if(rb)rb.onclick=()=>openReview(id);
   let rv=i.rating||0;document.querySelectorAll(".star").forEach(b=>b.onclick=()=>{rv=+b.dataset.n;document.querySelectorAll(".star").forEach(x=>x.classList.toggle("on",+x.dataset.n<=rv))});
   const rt=$("#rt");if(rt)rt.onclick=async()=>{if(!rv)return note("Pilih bintang dulu.");try{await col.doc(id).update({rating:rv,ratingNote:$("#rn").value,ratedAt:Date.now()});note("");closeAll()}catch(e){note("Rating gagal disimpan: "+(e.message||e.code))}};
   $("#sv").onclick=async()=>{try{await col.doc(id).update({status:$("#st").value,doneAt:$("#st").value==="Done"?(i.doneAt||Date.now()):null,ex:[...document.querySelectorAll(".ee:checked")].map(x=>x.value),outLink:$("#ol")?$("#ol").value.trim():(i.outLink||"")});closeAll()}catch(e){note("Could not save: "+(e.message||e.code))}};
-  $("#ed").onclick=()=>{if(isLead)openEdit(id)};
-  $("#dl").onclick=async()=>{if(!isLead)return;if($("#dl").dataset.s!=="1"){$("#dl").dataset.s="1";$("#dl").textContent="Click again to delete";return}
+  $("#ed").onclick=()=>openEdit(id);
+  $("#dl").onclick=async()=>{if($("#dl").dataset.s!=="1"){$("#dl").dataset.s="1";$("#dl").textContent="Click again to delete";return}
     try{await col.doc(id).delete();closeAll()}catch(e){note("Could not delete: "+(e.message||e.code))}};
 }
 const BANDS=["0-2 revisi (bintang 5)","3-5 revisi (bintang 4)","6-8 revisi (bintang 2)","9-11 revisi (bintang 1)","12+ revisi (bintang 1)"],RSTAR=[5,4,2,1,1],LV=["Buruk","Kurang Baik","Cukup","Baik","Sangat Baik"];
@@ -398,11 +396,7 @@ const KE=()=>isLead?EXECS:EXECS.filter(e=>e===me),AL=()=>isLead?[...new Set(item
 const pget=async id=>{const s=await getDoc(doc(db,"teams",WS,"pins",id));return s.exists()?s.data().h:null};
 const pset=(id,h)=>setDoc(doc(db,"teams",WS,"pins",id),{h,at:Date.now()}),pdel=id=>deleteDoc(doc(db,"teams",WS,"pins",id));
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("creative-dash:"+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,40)}
-function setEd(m){if(m)hideEntry();else if(!lain)showEntry();meId=m?m.id:"";me=m?m.name:"";isEd=!!m;isLead=!!(m&&m.lead);document.body.classList.toggle("ed",isEd);document.body.classList.toggle("led",isLead);$("#lg").textContent=isEd?"Keluar ("+me+")":"Login tim creative";if(!isEd&&view==="kpi")setView("dl");closeAll();render()}
-const LAIN="aebab9479c9960b44a9d58749ff1c3b052e70a69",hideEntry=()=>{$("#entry").style.display="none"},showEntry=()=>{$("#entry").style.display="flex";$("#eb").hidden=false;$("#ef").hidden=true};
-let lain=false;try{lain=sessionStorage.getItem("lain")==="1"}catch(e){}if(lain)hideEntry();
-$("#ek").onclick=()=>askLogin();$("#el").onclick=()=>{$("#eb").hidden=true;$("#ef").hidden=false;$("#ep").focus()};$("#eback").onclick=showEntry;
-$("#ef").onsubmit=async e=>{e.preventDefault();if(await sha($("#ep").value.trim())===LAIN){lain=true;try{sessionStorage.setItem("lain","1")}catch(x){}$("#ep").value="";$("#ee2").textContent="";hideEntry()}else $("#ee2").textContent="Passcode salah."};
+function setEd(m){meId=m?m.id:"";me=m?m.name:"";isEd=!!m;isLead=!!(m&&m.lead);document.body.classList.toggle("ed",isEd);document.body.classList.toggle("led",isLead);$("#lg").textContent=isEd?"Keluar ("+me+")":"Login tim creative";if(!isEd&&view==="kpi")setView("dl");closeAll();render()}
 function syncTeam(){EXECS.splice(0,EXECS.length,...team.map(m=>m.name));
   if(meId){const m=team.find(x=>x.id===meId);if(!m){setEd(null)}else{me=m.name;isLead=!!m.lead;document.body.classList.toggle("led",isLead);$("#lg").textContent="Keluar ("+me+")"}}
   opts();render()}
