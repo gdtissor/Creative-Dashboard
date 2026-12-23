@@ -186,11 +186,13 @@ function render(){renderBoard();$("#rng").style.display=view==="dl"&&wm!=="d"?"f
 }
 const p2=n=>String(n).padStart(2,"0"),ld=t=>{const d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())},ym=t=>ld(t).slice(0,7);
 let view="dl",mon=ym(T);mon2=cm=mon;r1=ld(T);r2=ld(T+14*D);$("#mi").value=mon2;$("#r1").value=r1;$("#r2").value=r2;
+var kMon2="",kTm="";
 async function exp(name,head,body){const q=s=>{s=String(s??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
   try{const d=await claude.use("downloads");if(!d)return note("Download tidak tersedia di sini.");
-  await d.save({filename:`kpi-${name}-${mon}.csv`,data:"\uFEFF"+[head,...body].map(r=>r.map(q).join(",")).join("\r\n")})}catch(e){note("Export gagal: "+(e.message||e.code))}}
+  await d.save({filename:`kpi-${name}-${mon}${isLead&&kMon2>mon?"_sd_"+kMon2:""}${isLead&&kTm?"-"+kTm:""}.csv`,data:"\uFEFF"+[head,...body].map(r=>r.map(q).join(",")).join("\r\n")})}catch(e){note("Export gagal: "+(e.message||e.code))}}
 function renderKPI(){
-  const rows=items.filter(i=>i.status==="Done"&&ym(i.dl)===mon&&(!fb||brandsOf(i).includes(fb))&&(isLead||(i.ex||[]).includes(me)));
+  const m2=isLead&&kMon2>mon?kMon2:mon,tmf=isLead?kTm:"",KEx=()=>tmf?[tmf]:KE(),ALx=()=>tmf?[]:AL();
+  const rows=items.filter(i=>i.status==="Done"&&ym(i.dl)>=mon&&ym(i.dl)<=m2&&(!fb||brandsOf(i).includes(fb))&&(isLead?(!tmf||(i.ex||[]).includes(tmf)):(i.ex||[]).includes(me)));
   const has=x=>x!==undefined&&x!==null&&x!=="",pct=(x,y)=>y?Math.round(x/y*100):null,sum=(a,f)=>a.reduce((t,r)=>t+(+r[f]||0),0);
   /* Ketepatan waktu & revisi dihitung per request, tidak dikali variasi/total output */
   const st=e=>{const a=e?rows.filter(r=>(r.ex||[]).includes(e)):rows,dn=a.filter(r=>r.doneAt),on=dn.filter(r=>r.doneAt<r.dl+D).length,
@@ -203,19 +205,23 @@ function renderKPI(){
     tag=(x,c)=>x===null?"–":`<span class="pc ${c}">${x}%</span>`,hi=x=>x>=90?"ok":x>=70?"mid":"bad",lo=x=>x<=25?"ok":x<=60?"mid":"bad";
   const line=(name,s)=>`<tr><td>${esc(name)}</td><td class="g">${s.n}</td><td>${s.v}</td><td>${s.o}</td><td class="g">${s.on}</td><td>${s.late}</td><td>${tag(s.op,hi(s.op))}</td><td class="g">${s.r5}</td><td>${s.rl}</td><td>${tag(s.rp,hi(s.rp))}</td><td class="g">${s.rn}/${s.n}</td>${s.k.map(x=>`<td>${p(x)}</td>`).join("")}<td class="g">${tag(s.tot,hi(s.tot))}</td></tr>`;
   const th=(l,g)=>`<th${g?' class="g"':""}>${l}</th>`;
-  $("#kpiview").innerHTML=`<div class="ctrl" style="margin-bottom:12px"><input type="month" id="mo" value="${mon}"><button id="e1">Export per request (CSV)</button><button id="e2">Export per executor (CSV)</button></div>
+  $("#kpiview").innerHTML=`<div class="ctrl" style="margin-bottom:12px">${isLead?`Dari <input type="month" id="mo" value="${mon}"> sampai <input type="month" id="mo2" value="${m2}"> <select id="tmf"><option value="">Semua tim</option>${EXECS.map(e=>`<option ${e===kTm?"selected":""}>${esc(e)}</option>`).join("")}</select>`:`<input type="month" id="mo" value="${mon}">`}<button id="e1">Export per request (CSV)</button><button id="e2">Export per executor (CSV)</button></div>
   <div class="kw"><table class="kt"><thead><tr><th></th><th class="g" colspan="3">Pekerjaan</th><th class="g" colspan="3">Ketepatan waktu</th><th class="g" colspan="3">Revisi</th><th class="g" colspan="7">Penilaian</th></tr>
   <tr>${th("Executor")}${th("Request done",1)}${th("Variasi output")}${th("Total output")}${th("On time",1)}${th("Telat")}${th("% On time")}${th("Revisi (5★)",1)}${th("Revisi (&lt;5★)")}${th("Score revisi")}${th("Dinilai",1)}${["Kreati&shy;vitas","Brief","Konsis&shy;tensi","Efisiensi","Komu&shy;nikasi"].map(l=>th(l)).join("")}${th("Total rating",1)}</tr></thead>
-  <tbody>${KE().map(e=>line(e,st(e))).join("")}${AL().map(e=>line(e+" (mantan)",st(e))).join("")}</tbody>${isLead?`<tfoot>${line("All (unique)",st())}</tfoot>`:""}</table></div>
-  <ul class="kn"><li>${isLead?"Tampilan Lead: semua executor.":"Kamu hanya melihat KPI dirimu sendiri."} Bulan = bulan deadline, hanya request berstatus Done.</li>
+  <tbody>${KEx().map(e=>line(e,st(e))).join("")}${ALx().map(e=>line(e+" (mantan)",st(e))).join("")}</tbody>${isLead?`<tfoot>${line("All (unique)",st())}</tfoot>`:""}</table></div>
+  <ul class="kn"><li>${isLead?`Tampilan Lead: ${tmf?"tim "+esc(tmf):"semua executor"}, bulan deadline ${mon}${m2>mon?" sampai "+m2:""}.`:"Kamu hanya melihat KPI dirimu sendiri."} Bulan = bulan deadline, hanya request berstatus Done.</li>
   <li>Ketepatan waktu dan revisi dihitung <b>per request</b>: 1 request dengan 5 output tetap dihitung 1.</li>
   <li>On time = di-Done-kan paling lambat di hari deadline. % On time = On time ÷ (On time + Telat).</li>
   <li>Score revisi = request bintang 5 ÷ (bintang 5 + di bawah bintang 5). Bintang 5 = 0-2 revisi.</li>
   <li>Total rating = rata-rata 5 kriteria (masing-masing 20%).</li>
   <li>Satu request dengan beberapa executor dihitung penuh untuk tiap executor; baris All menghitungnya sekali.</li></ul>`;
   $("#mo").onchange=e=>{mon=e.target.value||mon;renderKPI()};
-  $("#e1").onclick=()=>exp("requests",["No","Brand","Divisi","Kategori","Project","Requested by","Executor","Deadline","Done at","On time","Variasi output","Total output","Rating","Revisi (bintang)","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Rating note"],rows.map(r=>[r.no,brandsOf(r).join("; "),r.div||"",(r.cat||"")+(r.sub?" - "+r.sub:""),r.project,r.by,(r.ex||[]).join("; "),ld(r.dl),r.doneAt?ld(r.doneAt):"",r.doneAt?(r.doneAt<r.dl+D?"Yes":"No"):"",r.v,r.out,r.rating||"",r.revStar||"",r.c1||"",r.c2||"",r.c3||"",r.c4||"",r.c5||"",r.ratingNote||""]));
-  $("#e2").onclick=()=>exp("executors",["Executor","Request done","Variasi output","Total output","On time","Telat","% On time","Revisi (5 bintang)","Revisi (<5 bintang)","Score revisi","Dinilai","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Total rating"],KE().concat(AL()).map(e=>{const s=st(e);return [e,s.n,s.v,s.o,s.on,s.late,p(s.op),s.r5,s.rl,p(s.rp),s.rn,...s.k.map(p),p(s.tot)]}));
+  if($("#mo2"))$("#mo2").onchange=e=>{kMon2=e.target.value||"";renderKPI()};
+  if($("#tmf"))$("#tmf").onchange=e=>{kTm=e.target.value;renderKPI()};
+  const dtm=t=>t?ld(t)+" "+p2(new Date(t).getHours())+":"+p2(new Date(t).getMinutes()):"",pr=x=>x?Math.round(x*20)+"%":"";
+  $("#e1").onclick=()=>exp("requests",["No","Project","Brand","Divisi","Kategori","Requester","Requester memasukkan request (tanggal & jam)","Deadline","Task di-submit / Done (tanggal & jam)","Executor","Request done","Variasi output","Total output","On time","Telat","% On time","Revisi (5 bintang)","Revisi (<5 bintang)","Score revisi","Dinilai","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Total rating","Catatan rating"],rows.map(r=>{const dn=!!r.doneAt,on=dn&&r.doneAt<r.dl+D,rv=+r.revStar||0,cs=[r.c1,r.c2,r.c3,r.c4,r.c5];
+    return [r.no,r.project,brandsOf(r).join("; "),r.div||"",(r.cat||"")+(r.sub?" - "+r.sub:""),r.by,dtm(r.created),ld(r.dl),dtm(r.doneAt),(r.ex||[]).join("; "),1,r.v,r.out,on?1:0,dn&&!on?1:0,dn?(on?"100%":"0%"):"",rv===5?1:0,rv&&rv<5?1:0,rv?(rv===5?"100%":"0%"):"",r.rating?1:0,...cs.map(pr),cs.every(Boolean)?Math.round(cs.reduce((x,y)=>x+y,0)*4)+"%":"",r.ratingNote||""]}));
+  $("#e2").onclick=()=>exp("executors",["Executor","Request done","Variasi output","Total output","On time","Telat","% On time","Revisi (5 bintang)","Revisi (<5 bintang)","Score revisi","Dinilai","Kreativitas","Brief","Konsistensi","Efisiensi","Komunikasi","Total rating"],KEx().concat(ALx()).map(e=>{const s=st(e);return [e,s.n,s.v,s.o,s.on,s.late,p(s.op),s.r5,s.rl,p(s.rp),s.rn,...s.k.map(p),p(s.tot)]}));
 }
 let tot=[],fbm=false,showAll=false,am="",aq="",cl={};const lim=20,defCol=k=>k!=="over"&&+k>T+7*D,SP={"To do":"background:#e3e5e9;color:#3d4350","In progress":"background:#ffe9c7;color:#8a5200",Review:"background:#ece3ff;color:#5b2fb8",Done:"background:#d9f5e5;color:#0b7a47"},dAt=i=>i.doneAt||i.dl,isArch=i=>i.status==="Done"&&ym(dAt(i))<ym(T);
 function renderArc(){
@@ -327,7 +333,7 @@ function formHTML(i,isNew,btn){
   <div><label>Kategori *</label><select name="cat" required>${ph}${sel([...new Set([...CATS,i.cat])].filter(Boolean),i.cat,kl)}</select></div></div>
   <div id="subw"><label>Jenis Offline *</label><select name="sub">${ph}${sel(SUBS,i.sub)}</select></div>
   <div id="pilw"><label>Content pillar</label><select name="pillar"><option value="">–</option>${sel(PILLARS,i.pillar)}</select></div>
-  <div class="two"><div><label>Deadline *</label><input type="date" name="dl" required ${isNew?`min="${ld(T)}"`:`value="${ld(i.dl)}"`}></div><div><label>Requested by *</label><input name="by" required value="${v("by")}"></div></div>
+  <div class="two"><div><label>Deadline *</label><input type="date" name="dl" required ${isNew?`min="${ld(isLead?T:T+2*D)}"`:`value="${ld(i.dl)}"`}>${isNew?`<div class="sub" style="margin-top:4px">${isLead?"Sebagai Lead, kamu bisa mengatur deadline lebih cepat.":"Deadline minimal 2 hari dari hari ini. Butuh lebih cepat? Hubungi Lead dulu."}</div>`:""}</div><div><label>Requested by *</label><input name="by" required value="${v("by")}"></div></div>
   <label>Output format</label><input name="output" value="${v("output")}" placeholder="e.g. Instagram Feed 1350 x 1080 · Carousel">
   <div class="two"><div><label>Variasi</label><input type="number" name="v" min="1" value="${i.v||1}"></div><div><label>Total output</label><input type="number" name="out" min="1" value="${i.out||1}"></div></div>
   <label>Brief</label><textarea name="copy" placeholder="Tujuan, target audience, pesan utama, copy per slide, dll.">${v("copy")}</textarea>
@@ -349,6 +355,7 @@ function openForm(){
   closeAll();$("#formp").classList.add("open");$("#fx").onclick=closeAll;
   $("#f [name=cat]").onchange=dyn;dyn();
   $("#f").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+    if(!isLead&&d.dl<ld(T+2*D)){note("Deadline minimal "+ld(T+2*D)+". Untuk lebih cepat, hubungi Lead dulu.");return}
     const yr=Math.max(new Date().getFullYear(),2027),no=yr+"-"+String(items.reduce((m,i)=>{const n=String(i.no||"");return n.startsWith(yr+"-")?Math.max(m,+n.slice(5)||0):m},0)+1).padStart(2,"0");
     try{await col.add({no,...payload(d),ex:[],status:"To do",created:Date.now()});closeAll()}catch(err){note("Could not submit: "+(err.message||err.code))}};
 }
